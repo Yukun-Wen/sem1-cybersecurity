@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>COSC 723 · Part 2 大题 · 两小时速记</title>
+<style>
+:root{
+  --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#667085; --line:#e4e7ec;
+  --accent:#3b5bdb; --accent-ink:#fff; --ok:#1a7f4b; --ok-bg:#e7f6ee; --bad:#c0352b; --bad-bg:#fdecea;
+  --chip:#eef1f6; --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+  --hl:#fff3bf; --d-line:#98a2b3; --d-trust:#eaf0ff; --d-trust-s:#3b5bdb; --d-un:#fdecea; --d-un-s:#c0352b;
+  --d-warn:#fff4e5; --d-warn-s:#d9480f; --d-key:#fff9db; --d-key-s:#e0a800; --d-bar:#adb5bd;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0f1218; --card:#171b23; --ink:#e6e8ee; --muted:#98a2b3; --line:#2a303c;
+    --accent:#7c93ff; --accent-ink:#0f1218; --ok:#4cc38a; --ok-bg:#12291f; --bad:#ff7b72; --bad-bg:#2d1615; --chip:#222835; --shadow:none;
+    --hl:#3d3412; --d-line:#5b6474; --d-trust:#1a2340; --d-trust-s:#7c93ff; --d-un:#2d1615; --d-un-s:#ff7b72;
+    --d-warn:#33230f; --d-warn-s:#ff9f5a; --d-key:#2e2a12; --d-key-s:#e0b400; --d-bar:#5b6474; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+input,textarea{font:inherit;color:var(--ink)}
+.wrap{max-width:980px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:16px 18px;margin-bottom:14px}
+.card h2{font-size:18px;margin:0 0 10px}
+.card h3{font-size:16px;margin:14px 0 6px}
+.hidden{display:none!important}
+.muted{color:var(--muted)} .small{font-size:13px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;line-height:1.3}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.small{padding:4px 10px;font-size:14px}
+.btn:disabled{opacity:.55;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+.chip{display:inline-block;background:var(--chip);border-radius:999px;padding:1px 10px;font-size:13px}
+.chip.ok{background:var(--ok-bg);color:var(--ok)} .chip.bad{background:var(--bad-bg);color:var(--bad)}
+/* lock */
+#lock{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+#lock .card{width:100%;max-width:440px;padding:28px}
+#lock h1{font-size:22px;margin:0 0 4px}
+#lock p{color:var(--muted);margin:0 0 18px;font-size:14px}
+#keyIn{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font:16px ui-monospace,Consolas,monospace;letter-spacing:.06em}
+label.rem{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted);margin:10px 0}
+#lockErr{color:var(--bad);font-size:14px;min-height:20px;margin-top:10px}
+/* top */
+header.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+header.top h1{font-size:18px;margin:0}
+#clock{font-size:14px}
+nav.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0}
+.tab{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;font-size:14px}
+.tab.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.banner{border-radius:12px;padding:10px 14px;margin-bottom:12px;background:var(--d-key);border:1px solid var(--d-key-s);font-size:15px}
+/* tables */
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t td,table.t th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.t th{font-weight:600;color:var(--muted);font-size:13px}
+tr.now td{background:var(--hl)}
+/* mastery grid */
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.mcell{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);text-align:left}
+.mcell b{font-size:15px}
+.mcell .st{color:#e0a800;letter-spacing:1px}
+.mcell.l4{border-color:var(--ok);background:var(--ok-bg)}
+.mcell.due{outline:2px solid #e0a800}
+.check li{margin:3px 0}
+.ok-t{color:var(--ok);font-weight:600} .bad-t{color:var(--bad);font-weight:600}
+/* question page */
+.qlist{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.qchip{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:4px 10px;font-size:14px}
+.qchip.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.qchip .st{color:#e0a800;font-size:12px}
+.qchip.opt{border-style:dashed}
+.qhead .qen{font-weight:600;font-size:16px;margin:6px 0 2px}
+.qhead .qzh{color:var(--muted);font-size:14px;margin:0 0 6px}
+.subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+.sub{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 12px;font-size:14px}
+.sub.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sub .dot{margin-left:4px}
+.box{border-radius:10px;padding:10px 14px;margin:10px 0;border:1px solid var(--line)}
+.box.scene{background:var(--d-key);border-color:var(--d-key-s)}
+.box.plain{background:var(--chip);border-color:transparent}
+.box.rhyme{background:var(--ok-bg);border-color:var(--ok)}
+.sent{display:flex;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.sent:last-child{border-bottom:0}
+.tag{flex:none;width:26px;height:26px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:var(--chip)}
+.tag.答{background:#dbe4ff;color:#364fc7} .tag.理{background:#e6fcf5;color:#087f5b} .tag.数{background:#fff4e6;color:#d9480f}
+.tag.限{background:#fff0f6;color:#c2255c} .tag.改{background:#f3f0ff;color:#6741d9} .tag.图{background:#e3fafc;color:#0b7285}
+.tag.开,.tag.收{background:var(--chip);color:var(--muted)}
+@media (prefers-color-scheme: dark){ .tag.答,.tag.理,.tag.数,.tag.限,.tag.改,.tag.图{background:var(--chip);color:var(--ink)} }
+.sent .en{font-size:16px}
+.sent .zh{color:var(--muted);font-size:14px}
+.sent .en mark{background:var(--hl);color:inherit;border-radius:3px;padding:0 2px;font-weight:600}
+.sent.dim .en{color:var(--muted)}
+.say{border:0;background:transparent;padding:0 4px;font-size:15px;opacity:.7}
+.say:hover{opacity:1}
+input.blank{border:0;border-bottom:2px solid var(--accent);background:var(--chip);border-radius:4px 4px 0 0;padding:0 4px;font-size:15px;min-width:3.5em}
+input.blank.ok{border-color:var(--ok);background:var(--ok-bg)} input.blank.bad{border-color:var(--bad);background:var(--bad-bg)}
+.fix{font-size:12px;color:var(--ok);font-weight:700;margin:0 3px}
+textarea.ans{width:100%;min-height:200px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;line-height:1.6}
+.wc{font-size:13px;color:var(--muted)}
+.pts{list-style:none;padding:0;margin:8px 0}
+.pts li{padding:5px 8px;border-radius:8px;margin:3px 0;display:flex;gap:8px;align-items:flex-start}
+.pts li.y{background:var(--ok-bg)} .pts li.n{background:var(--bad-bg)}
+.pts li .m{flex:none;font-weight:700;width:18px}
+.pts li .e{color:var(--muted);font-size:13px}
+.verdict{font-size:18px;font-weight:700;margin:8px 0}
+.figwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card);margin:10px 0}
+.figcover{height:180px;display:flex;align-items:center;justify-content:center;color:var(--muted);border:2px dashed var(--line);border-radius:10px;margin:10px 0;text-align:center;padding:10px}
+ol.steps{margin:6px 0 6px 20px;padding:0}
+.chk{display:flex;gap:8px;align-items:flex-start;margin:4px 0;font-size:15px}
+/* quiz */
+.opt{display:flex;gap:10px;text-align:left;width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;margin:6px 0;line-height:1.5}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt .k{flex:none;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--chip);font-weight:700;font-size:13px}
+.opt.correct{border-color:var(--ok);background:var(--ok-bg)} .opt.wrong{border-color:var(--bad);background:var(--bad-bg)}
+.opt:disabled{cursor:default}
+.prog{height:6px;background:var(--chip);border-radius:99px;overflow:hidden;margin:6px 0 12px}
+.prog i{display:block;height:100%;background:var(--accent)}
+.big{font-size:30px;font-weight:800}
+.timer{font:700 20px ui-monospace,Consolas,monospace}
+.timer.low{color:var(--bad)}
+details{margin:8px 0} summary{cursor:pointer;font-weight:600}
+.cheat td{font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:720px){ .grid2{grid-template-columns:1fr} .sent .en{font-size:15px} }
+/* diagrams */
+.dg{width:100%;min-width:560px;height:auto;display:block}
+.dg text{fill:var(--ink);font-size:13px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.dg .r-plain,.dg .r-cell{fill:var(--card);stroke:var(--d-line);stroke-width:1.5}
+.dg .r-head{fill:var(--chip);stroke:var(--d-line);stroke-width:1.5}
+.dg .r-trust{fill:var(--d-trust);stroke:var(--d-trust-s);stroke-width:1.8}
+.dg .r-untrust{fill:var(--d-un);stroke:var(--d-un-s);stroke-width:1.8}
+.dg .r-dark{fill:var(--accent);stroke:var(--accent)}
+.dg .r-warn{fill:var(--d-warn);stroke:var(--d-warn-s);stroke-width:1.8}
+.dg .r-ok{fill:var(--ok-bg);stroke:var(--ok);stroke-width:1.8}
+.dg .r-bad{fill:var(--bad-bg);stroke:var(--bad);stroke-width:1.8}
+.dg .r-key{fill:var(--d-key);stroke:var(--d-key-s);stroke-width:1.8}
+.dg .r-bar{fill:var(--d-bar)} .dg .r-bar2{fill:var(--accent)} .dg .r-pill{fill:var(--card)}
+.dg .tw{fill:var(--accent-ink)} .dg .tb{font-weight:700}
+.dg .t-r{fill:var(--bad);font-weight:700} .dg .t-s{fill:var(--muted);font-size:12px} .dg .t-b{font-weight:700} .dg .t-g2{fill:var(--ok)}
+.dg .l-bd{stroke:var(--bad);stroke-width:2.5;stroke-dasharray:8 6} .dg .l-ax{stroke:var(--muted);stroke-width:1.5}
+.dg .ln{stroke:var(--ink);stroke-width:1.8} .dg .ln-r{stroke:var(--bad);stroke-width:2}
+.dg .pl-r{fill:none;stroke:var(--bad);stroke-width:3} .dg .pl-g{fill:none;stroke:var(--muted);stroke-width:2;stroke-dasharray:6 5}
+.dg .c-r{fill:var(--bad)} .dg .ah{fill:var(--ink)} .dg .ah-r{fill:var(--bad)}
+@media print{ nav.tabs,header.top,.banner,.noprint{display:none!important} body{background:#fff} .card{box-shadow:none;border:0;padding:0} }
+</style>
+</head>
+<body>
+<section id="lock">
+  <div class="card">
+    <h1>COSC 723 · Part 2 大题速记</h1>
+    <p>17 道项目开放题 · 看懂 → 画图 → 填空 → 默写 → 模考。内容已加密，请输入密钥解锁。</p>
+    <form id="lockForm" autocomplete="off">
+      <input id="keyIn" type="password" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" spellcheck="false" autocapitalize="characters" aria-label="密钥">
+      <label class="rem"><input id="showKey" type="checkbox"> 显示密钥</label>
+      <label class="rem"><input id="remember" type="checkbox"> 在本设备记住密钥</label>
+      <button class="btn primary" id="unlockBtn" type="submit" style="width:100%">解锁</button>
+      <div id="lockErr" role="alert"></div>
+    </form>
+  </div>
+</section>
+
+<main id="app" class="wrap hidden">
+  <header class="top">
+    <h1>COSC 723 · Part 2 · 两小时速记</h1>
+    <span class="sp"></span>
+    <span id="clock"></span>
+    <button class="btn small" data-act="lock" title="锁定并清除本设备记住的密钥">锁定</button>
+  </header>
+  <nav class="tabs" id="nav"></nav>
+  <div id="banner"></div>
+  <section id="view"></section>
+</main>
+
+<script>
+(() => {
+  const LS = { key: 'cosc723p2.key', st: 'cosc723p2.state.v1' };
+  const GAP = 15 * 60 * 1000;           // spacing gap before a second recall counts as "solid"
+  const PASS_REC = 0.75, PASS_CLOZE = 0.8, MOCK_WORDS = 150, MOCK_MIN = 12;
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const normKey = k => k.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  let C = null, Q = {}, ALL = [], MAIN = [];
+  const ui = { sub: null, hideFig: {}, cloze: null, recHint: false, recResult: null, quiz: null, zhHidden: false, say: [] };
+
+  // ---------- state ----------
+  function blank() { return { start: null, view: 'home', cur: 'Q1', sub: {}, seen: {}, diag: {}, cloze: {}, rec: {}, best: {}, mockPass: {}, mocks: [], draft: {}, mock: null }; }
+  function load() { try { return Object.assign(blank(), JSON.parse(localStorage.getItem(LS.st) || '{}')); } catch { return blank(); } }
+  let st = load();
+  const save = () => localStorage.setItem(LS.st, JSON.stringify(st));
+
+  // ---------- decrypt ----------
+  async function decrypt(pass) {
+    const enc = await (await fetch('part2.enc.json', { cache: 'no-cache' })).json();
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(normKey(pass)), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(enc.salt), iterations: enc.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    let bytes = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(enc.iv) }, key, b64(enc.ct)));
+    if (enc.gzip) bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+  async function unlock(pass, silent) {
+    const btn = $('#unlockBtn'), err = $('#lockErr');
+    btn.disabled = true; btn.textContent = '解密中…'; err.textContent = '';
+    try {
+      C = await decrypt(pass);
+      MAIN = C.questions; ALL = [...C.questions, ...C.extras]; ALL.forEach(q => Q[q.id] = q);
+      if ($('#remember').checked) localStorage.setItem(LS.key, pass);
+      $('#keyIn').value = ''; if (document.activeElement) document.activeElement.blur();
+      $('#lock').classList.add('hidden'); $('#app').classList.remove('hidden');
+      if (!Q[st.cur]) st.cur = 'Q1';
+      render(); setInterval(tick, 1000);
+    } catch (e) {
+      if (!silent) err.textContent = e && e.name === 'OperationError' ? '密钥不正确，请检查后重试。' : '解锁失败：' + (e && e.message || e);
+      else localStorage.removeItem(LS.key);
+    } finally { btn.disabled = false; btn.textContent = '解锁'; }
+  }
+  $('#lockForm').addEventListener('submit', e => { e.preventDefault(); const v = $('#keyIn').value.trim(); if (v) unlock(v); });
+  $('#showKey').addEventListener('change', e => { $('#keyIn').type = e.target.checked ? 'text' : 'password'; });
+  const saved = localStorage.getItem(LS.key);
+  if (saved) { $('#remember').checked = true; unlock(saved, true); }
+
+  // ---------- text helpers + grading (same rules as build.mjs) ----------
+  const normText = s => s.toLowerCase().replace(/[’‘`′]/g, "'").replace(/(\d),(?=\d{3})/g, '$1').replace(/[–—−]/g, '-').replace(/\s+/g, ' ');
+  const strip = s => s.replace(/\{\{|\}\}/g, '');
+  const countWords = s => (s.match(/[A-Za-z0-9][A-Za-z0-9'’.%-]*/g) || []).length;
+  const grade = (pts, text) => { const t = normText(text); return pts.map(p => new RegExp(p.re, 'i').test(t)); };
+  const fullAnswer = q => [C.open.en, ...q.sents.map(s => strip(s.en)), C.close[q.close].en].join(' ');
+  const markKeys = s => esc(s).replace(/\{\{(.+?)\}\}/g, '<mark>$1</mark>');
+  function lev(a, b) { const m = a.length, n = b.length; const d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]); for (let j = 1; j <= n; j++) d[0][j] = j;
+    for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
+  const nb = s => s.toLowerCase().replace(/[’′]/g, "'").replace(/[–—−]/g, '-').replace(/[\s,%+]/g, '');
+  function blankOk(input, ans) {
+    const a = nb(ans), b = nb(input); if (!b) return false; if (a === b) return true;
+    const num = /^-?\d+(\.\d+)?$/; if (num.test(a) && num.test(b)) return Number(a) === Number(b);
+    if (/\d/.test(a)) return false;
+    const x = a.replace(/-/g, ''), y = b.replace(/-/g, ''); if (x === y) return true;
+    const dist = lev(x, y); return x.length >= 9 ? dist <= 2 : x.length >= 5 ? dist <= 1 : false;
+  }
+  function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  // ---------- speech ----------
+  let voice = null;
+  function pickVoice() { if (!('speechSynthesis' in window)) return; const v = speechSynthesis.getVoices(); voice = v.find(x => /en[-_]US/i.test(x.lang) && /natural|google|aria|jenny|samantha/i.test(x.name)) || v.find(x => /^en/i.test(x.lang)) || null; }
+  if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  function speak(text) {
+    if (!('speechSynthesis' in window)) { alert('这个浏览器不支持朗读。'); return; }
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(strip(text)); u.lang = 'en-US'; u.rate = 0.88; if (voice) u.voice = voice; speechSynthesis.speak(u);
+  }
+
+  // ---------- mastery ----------
+  const passes = id => (st.rec[id] || []).filter(a => a.ok && !a.hint);
+  const diagDone = id => { const q = Q[id]; const d = st.diag[id] || []; return q && q.checks.every((_, i) => d[i]); };
+  const isSolid = id => { const p = passes(id); return !!st.mockPass[id] || (p.length >= 2 && p[p.length - 1].ts - p[0].ts >= GAP); };
+  const isDue = id => { const p = passes(id); return p.length > 0 && !isSolid(id) && Date.now() - p[0].ts >= GAP; };
+  function lvl(id) { let s = 0; if (st.seen[id]) s = 1; if ((st.cloze[id] || 0) >= PASS_CLOZE) s = Math.max(s, 2); if (passes(id).length) s = Math.max(s, 3); if (isSolid(id)) s = 4; return s; }
+  const starStr = id => '★'.repeat(lvl(id)) + '☆'.repeat(4 - lvl(id));
+  const dueList = () => MAIN.map(q => q.id).filter(isDue);
+  function readiness() {
+    const passed = MAIN.filter(q => passes(q.id).length).length, solid = MAIN.filter(q => isSolid(q.id)).length, figs = MAIN.filter(q => diagDone(q.id)).length;
+    const items = [
+      ['基础小测（数字 + 关键词）≥ 80%', (st.best.basic || 0) >= 0.8, `最好 ${Math.round((st.best.basic || 0) * 100)}%`],
+      ['看题认站 ≥ 15 / 17', (st.best.match || 0) >= 15 / 17, `最好 ${Math.round((st.best.match || 0) * 17)} / 17`],
+      ['17 题默写全部过关（★★★）', passed === 17, `${passed} / 17`],
+      ['隔 15 分钟再默也过（★★★★ 牢固）≥ 12 题', solid >= 12, `${solid} / 17`],
+      ['图自检完成 ≥ 14 题', figs >= 14, `${figs} / 17`],
+      ['模拟考至少 1 题通过（≥ 150 词 + 要点 ≥ 75%）', Object.keys(st.mockPass).length > 0, `${Object.keys(st.mockPass).length} 题`],
+    ];
+    return { items, ok: items.every(i => i[1]) };
+  }
+  function nextStep() {
+    if ((st.best.basic || 0) < 0.8) return { t: '先去「① 先懂」：读故事、记七个数字，然后做基础小测（≥ 80%）。', go: 'basics' };
+    if (!st.tplDone) return { t: '去「② 模板」看一眼 200 词的答题公式，默一遍万能开头。', go: 'tpl' };
+    for (const q of MAIN) {
+      const l = lvl(q.id);
+      if (l < 1) return { t: `学 ${q.id}：先「看懂」。`, id: q.id, sub: 'learn' };
+      if (l < 2 && !diagDone(q.id)) return { t: `${q.id}：在纸上画图，再对照自检。`, id: q.id, sub: 'draw' };
+      if (l < 2) return { t: `${q.id}：做「填空」（≥ 80%）。`, id: q.id, sub: 'cloze' };
+      if (l < 3) return { t: `${q.id}：不看答案「默写」要点（覆盖 ≥ 75%）。`, id: q.id, sub: 'recall' };
+    }
+    const due = dueList(); if (due.length) return { t: `间隔重默：${due[0]} 已过 15 分钟，再默一遍。`, id: due[0], sub: 'recall' };
+    if ((st.best.match || 0) < 15 / 17) return { t: '去「④ 抽查」做「看题认站」。', go: 'mix' };
+    if (!Object.keys(st.mockPass).length) return { t: '去「⑤ 模考」写一篇完整的 200 词答案。', go: 'mock' };
+    const weak = MAIN.find(q => !isSolid(q.id)); if (weak) return { t: `${weak.id} 还不牢固：过一会儿再默写一次，或在模考里抽到它。`, id: weak.id, sub: 'recall' };
+    return { t: '全部达标！看一遍「⑥ 速查卡」，然后休息。', go: 'cheat' };
+  }
+
+  // ---------- plan / clock ----------
+  const PLAN = [
+    { a: 0, b: 10, v: 'basics', t: '① 先懂：故事 · 关键词 · 七个数字 · 三张母图 + 基础小测' },
+    { a: 10, b: 15, v: 'tpl', t: '② 答题模板：200 词怎么凑 + 默写万能开头' },
+    { a: 15, b: 29, v: 'q', g: 1, t: '③ 第 1 组 Q1–Q3 · 主张（每题 ≈ 4.5 分钟）' },
+    { a: 29, b: 43, v: 'q', g: 2, t: '③ 第 2 组 Q4–Q6 · 信任' },
+    { a: 43, b: 57, v: 'q', g: 3, t: '③ 第 3 组 Q7–Q9 · 攻击' },
+    { a: 57, b: 80, v: 'q', g: 4, t: '③ 第 4 组 Q10–Q14 · 证据' },
+    { a: 80, b: 94, v: 'q', g: 5, t: '③ 第 5 组 Q15–Q17 · 项目之外' },
+    { a: 94, b: 102, v: 'mix', t: '④ 混合抽查：看题认站 + 数字 + 到期的间隔重默' },
+    { a: 102, b: 115, v: 'mock', t: '⑤ 模拟考：1–2 题完整作答（各 12 分钟）' },
+    { a: 115, b: 120, v: 'cheat', t: '⑥ 速查卡最后一眼，然后休息' },
+  ];
+  const elapsedMin = () => st.start ? Math.floor((Date.now() - st.start) / 60000) : null;
+  const planNow = () => { const m = elapsedMin(); if (m === null) return -1; const i = PLAN.findIndex(p => m < p.b); return i < 0 ? PLAN.length : i; };
+  function clockHtml() {
+    if (!st.start) return `<button class="btn small primary" data-act="start">▶ 开始 2 小时计时</button>`;
+    const m = elapsedMin(), i = planNow();
+    return `<span class="chip">已用 ${m} 分钟</span> <span class="chip">${i < PLAN.length ? '现在：' + esc(PLAN[i].t.split('：')[0]) : '时间到，看速查卡'}</span>`;
+  }
+  let lastClock = '';
+  function tick() {
+    const h = clockHtml(); if (h !== lastClock) { $('#clock').innerHTML = h; lastClock = h; }
+    if (st.mock && !st.mock.done && $('#mockTimer')) {
+      const left = Math.max(0, Math.round(st.mock.dur - (Date.now() - st.mock.start) / 1000));
+      $('#mockTimer').textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+      $('#mockTimer').classList.toggle('low', left < 120);
+      if (left <= 0) submitMock(true);
+    }
+  }
+
+  // ---------- diagrams ----------
+  let svgN = 0;
+  function svg(spec) {
+    const id = 'ah' + (++svgN), p = [];
+    const T = (x, y, t, cls, anchor = 'middle', fs) => `<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}"${fs ? ` style="font-size:${fs}px"` : ''}>` +
+      String(t).split('\n').map((l, i) => `<tspan x="${x}" dy="${i ? '1.25em' : 0}">${esc(l)}</tspan>`).join('') + '</text>';
+    const tcls = k => k ? 't-' + k : '';
+    for (const e of spec.els) {
+      if (e.b) {
+        const [x, y, w, h] = e.b, k = e.k || 'plain', fs = e.fs || 14, tc = k === 'dark' ? 'tw' : '';
+        p.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" class="r-${k}"/>`);
+        if (e.title && e.lines) { p.push(T(x + 12, y + 22, e.title, tc + ' tb', 'start', fs)); e.lines.forEach((l, i) => p.push(T(x + 12, y + 44 + i * 19, l, tc, 'start', fs - 1))); }
+        else if (e.title) { p.push(T(x + w / 2, y + 22, e.title, tc + ' tb', 'middle', fs + 3)); if (e.t) { const n = e.t.split('\n').length; p.push(T(x + w / 2, y + 22 + (h - 22) / 2 - (n - 1) * 0.625 * fs + fs * 0.35, e.t, tc, 'middle', fs)); } }
+        else if (e.t) { const n = e.t.split('\n').length; p.push(T(x + w / 2, y + h / 2 - (n - 1) * 0.625 * fs + fs * 0.35, e.t, tc + ' tb', 'middle', fs)); }
+      } else if (Array.isArray(e.a)) {
+        const [x1, y1, x2, y2] = e.a, red = e.k === 'r';
+        p.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${red ? 'ln-r' : 'ln'}" marker-end="url(#${id}${red ? 'r' : ''})"/>`);
+        if (e.t && x1 === x2) p.push(T(x1 + 6, (y1 + y2) / 2, e.t, tcls(e.k), 'start', 12));
+        else if (e.t) { const lx = (x1 + x2) / 2, ly = Math.min(y1, y2) - 7, w = e.t.length * 6.6 + 12;
+          p.push(`<rect x="${lx - w / 2}" y="${ly - 12}" width="${w}" height="16" rx="8" class="r-pill"/>`, T(lx, ly, e.t, tcls(e.k), 'middle', 12)); }
+      } else if (e.l) {
+        const [x1, y1, x2, y2] = e.l; p.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="l-${e.k || 'ax'}"/>`);
+      } else if (e.pl) {
+        p.push(`<polyline points="${e.pl.map(q => q.join(',')).join(' ')}" class="pl-${e.k || 'g'}"/>`);
+      } else if (e.c) {
+        const [cx, cy, r] = e.c; p.push(`<circle cx="${cx}" cy="${cy}" r="${r}" class="c-${e.k || 'r'}"/>`);
+      } else if (e.tb) {
+        const [x0, y0] = e.tb, rh = e.rh || 32;
+        e.rows.forEach((row, r) => { let cx = x0; row.forEach((cell, c) => {
+          const w = e.cols[c], hl = (e.hl || []).find(h => h[0] === r && h[1] === c), k = hl ? hl[2] : r === 0 ? 'head' : 'cell';
+          p.push(`<rect x="${cx}" y="${y0 + r * rh}" width="${w}" height="${rh}" class="r-${k}"/>`);
+          if (cell) p.push(T(cx + w / 2, y0 + r * rh + rh / 2 + 5, cell, (k === 'dark' ? 'tw ' : '') + (r === 0 || c === 0 ? 'tb' : ''), 'middle', e.fs || 13));
+          cx += w; }); });
+      } else if (e.x !== undefined) {
+        p.push(T(e.x, e.y, e.t, tcls(e.k), e.a || 'middle', e.fs));
+      }
+    }
+    const mk = (mid, cls) => `<marker id="${mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="${cls}"/></marker>`;
+    return `<svg viewBox="0 0 ${spec.w} ${spec.h}" class="dg" role="img" xmlns="http://www.w3.org/2000/svg"><defs>${mk(id, 'ah')}${mk(id + 'r', 'ah-r')}</defs>${p.join('')}</svg>`;
+  }
+
+  // ---------- render ----------
+  const TABS = [['home', '🧭 路线'], ['basics', '① 先懂'], ['tpl', '② 模板'], ['q', '③ 17 题'], ['mix', '④ 抽查'], ['mock', '⑤ 模考'], ['cheat', '⑥ 速查卡']];
+  function render(keepScroll) {
+    $('#nav').innerHTML = TABS.map(([v, t]) => `<button class="tab${st.view === v ? ' on' : ''}" data-act="go" data-v="${v}">${t}</button>`).join('');
+    const due = dueList();
+    $('#banner').innerHTML = due.length && st.view !== 'mock' ? `<div class="banner">⏰ <b>间隔重默时间到：</b>${due.map(id => `<button class="btn small" data-act="openq" data-id="${id}" data-s="recall">${id}</button>`).join(' ')} —— 距离第一次默写已过 15 分钟，不看答案再默一遍，过了就变 ★★★★ 牢固。</div>` : '';
+    ui.say = [];
+    const V = { home: vHome, basics: vBasics, tpl: vTpl, q: vQ, mix: vMix, mock: vMock, cheat: vCheat }[st.view] || vHome;
+    $('#view').innerHTML = V();
+    lastClock = ''; tick();
+    save();
+    if (!keepScroll) window.scrollTo({ top: 0 });
+  }
+  const sayBtn = text => { ui.say.push(text); return `<button class="say" data-act="say" data-i="${ui.say.length - 1}" title="朗读">🔊</button>`; };
+
+  // ----- home -----
+  function vHome() {
+    const ns = nextStep(), rd = readiness(), now = planNow();
+    const plan = PLAN.map((p, i) => `<tr class="${i === now ? 'now' : ''}"><td class="small">${p.a}–${p.b} 分</td><td>${esc(p.t)}</td><td><button class="btn small" data-act="${p.g ? 'opengroup' : 'go'}" data-v="${p.v}" data-g="${p.g || ''}">去这一步</button></td></tr>`).join('');
+    const cells = C.groups.filter(g => g.g < 6).map(g => `<h3>${esc(g.zh)} · ${esc(g.en)}</h3><div class="mgrid">${g.ids.map(id => {
+      const q = Q[id]; return `<button class="mcell${lvl(id) === 4 ? ' l4' : ''}${isDue(id) ? ' due' : ''}" data-act="openq" data-id="${id}"><b>${id}</b> ${q.emoji} <span class="small">${esc(q.station)}</span><br><span class="st">${starStr(id)}</span> ${diagDone(id) ? '🖼' : ''}</button>`; }).join('')}</div>`).join('');
+    return `
+    <div class="card"><h2>👉 下一步</h2><p style="margin:0 0 8px">${esc(ns.t)}</p>
+      ${ns.id ? `<button class="btn primary" data-act="openq" data-id="${ns.id}" data-s="${ns.sub}">开始</button>` : `<button class="btn primary" data-act="go" data-v="${ns.go}">开始</button>`}</div>
+    <div class="card"><h2>📌 这页怎么用（先花 2 分钟读完）</h2>
+      <ol>
+        <li><b>不要逐字背 200 词。</b>每题只记三样：<b>一个画面</b>（中文场景，帮你想起要点）、<b>4–6 个要点</b>（英文关键词 + 数字）、<b>一张图</b>。考场上用「答题模板」把它们扩写成 200 词。</li>
+        <li><b>每题四步，约 4–5 分钟：</b>①看懂（读白话 + 画面 + 听一遍英文）→ ②画图（先照着画，再盖住重画）→ ③填空（把关键词填回去）→ ④默写（<b>不看答案</b>写出要点，系统自动检查）。</li>
+        <li><b>为什么这样有效：</b>先懂再记，记得快；自己画图比抄写记得牢；不看答案往外「掏」（提取练习）比反复读有效得多；隔 15 分钟再掏一次（间隔），记忆更稳；最后打乱顺序抽查，考场上看到题才能马上想起来。</li>
+        <li><b>怎么算「真的记住了」：</b>默写时要点覆盖 ≥ 75% 才算过（★★★）；<b>隔 15 分钟后再默一次也过</b>，才算牢固（★★★★）。用了「💡 提示」的那次不算。</li>
+        <li><b>考试时：</b>先画图 → 写万能开头 → 按「答 · 理 · 数 · 限 · 图 · 收」写短句。每句只说一件事，简单句就行。</li>
+      </ol>
+      <p class="small muted">进度只保存在这个浏览器里（换电脑会从头开始）。星星：★ 看懂　★★ 填空 ≥ 80%　★★★ 默写过关　★★★★ 隔 15 分钟再默也过关；🖼 = 图自检完成。</p></div>
+    <div class="card"><h2>⏱ 两小时路线</h2>${st.start ? '' : '<p class="small muted">点右上角「开始 2 小时计时」，当前该做的那一行会高亮。</p>'}
+      <table class="t">${plan}</table></div>
+    <div class="card"><h2>✅ 过关检查 ${rd.ok ? '<span class="chip ok">全部达标，可以上考场了</span>' : ''}</h2>
+      <ul class="check">${rd.items.map(([t, ok, v]) => `<li>${ok ? '<span class="ok-t">✓</span>' : '<span class="bad-t">✗</span>'} ${esc(t)} <span class="muted small">（${esc(v)}）</span></li>`).join('')}</ul></div>
+    <div class="card"><h2>📊 17 题掌握度</h2>${cells}
+      <h3>加餐（选学，不计入过关）</h3><div class="mgrid">${C.extras.map(q => `<button class="mcell" data-act="openq" data-id="${q.id}"><b>${q.id}</b> ${q.emoji} <span class="small">${esc(q.station)}</span><br><span class="st">${starStr(q.id)}</span></button>`).join('')}</div>
+      <p class="noprint" style="margin-top:14px"><button class="btn small" data-act="resetAll">清空全部进度</button></p></div>`;
+  }
+
+  // ----- basics -----
+  function vBasics() {
+    const B = C.basics;
+    const masters = B.masters.map((m, i) => `<div class="card"><h2>${esc(m.name)} <span class="small muted">${esc(m.use)}</span></h2>
+      ${figBlock('M' + i, m.fig)}<ol class="steps">${m.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>`).join('');
+    return `
+    <div class="card"><h2>📖 先听懂：这个项目在干什么（3 分钟）</h2>${B.story.map(s => `<p>${esc(s)}</p>`).join('')}
+      <div class="box plain"><b>一句话（英文，每题都能当开头）</b> ${sayBtn(C.open.en)}<br>${esc(C.open.en)}<br><span class="muted small">${esc(C.open.zh)}</span></div></div>
+    <div class="card"><h2>🔢 七个数字（其实是 12 个，串成一个故事）</h2>
+      <div class="box scene">${esc(B.numberStory)}</div>
+      <table class="t"><tr><th>数字</th><th>意思</th><th>英文怎么写</th></tr>${B.numbers.map(n => `<tr><td><b>${esc(n.n)}</b></td><td>${esc(n.zh)}</td><td class="small">${esc(n.en)}</td></tr>`).join('')}</table></div>
+    <div class="card"><h2>🗝 14 个关键词 <button class="btn small" data-act="toggleZh">${ui.zhHidden ? '显示中文' : '遮住中文自测'}</button></h2>
+      <table class="t"><tr><th>English</th><th>中文</th><th>白话</th></tr>${B.words.map(w => `<tr><td><b>${esc(w.en)}</b> ${sayBtn(w.en)}</td><td>${ui.zhHidden ? '<span class="muted">？</span>' : esc(w.zh)}</td><td class="small">${ui.zhHidden ? '' : esc(w.d)}</td></tr>`).join('')}</table></div>
+    ${masters}
+    <div class="card" id="quizCard"><h2>🧪 基础小测（数字 10 题 + 关键词 6 题，目标 ≥ 80%）</h2>${quizArea('basic')}</div>`;
+  }
+  function figBlock(key, fig) {
+    const hid = ui.hideFig[key];
+    return `<div class="row noprint"><button class="btn small" data-act="hidefig" data-f="${key}">${hid ? '👀 显示图，对照检查' : '🙈 盖住图，在纸上重画'}</button></div>` +
+      (hid ? `<div class="figcover">图已盖住 —— 拿出纸，凭记忆把它画出来（方框 + 箭头 + 英文标签），画完再点「显示图」对照。</div>` : `<div class="figwrap">${svg(fig)}</div>`);
+  }
+
+  // ----- template -----
+  function vTpl() {
+    const T = C.template;
+    return `
+    <div class="card"><h2>🧩 200 词答题公式：开 · 答 · 理 · 数 · 限 · 图 · 收</h2>
+      <p class="small muted">老师给高分的样子：有图、有具体数字、有一句局限。下面每一步写 1–4 个短句，加起来就是 200 词左右。所有 17 道满分答案都按这个顺序写，句子前的彩色小方块就是这些标签。</p>
+      ${T.parts.map(p => `<div class="sent"><span class="tag ${p.k}">${p.k}</span><div><div>${esc(p.zh)}</div><div class="zh">${esc(p.en)} ${sayBtn(p.en.replace(/^e\.g\.\s*/, ''))}</div></div></div>`).join('')}</div>
+    <div class="card"><h2>🧷 万能句（卡壳时任选一句塞进去）</h2>
+      ${T.universal.map(u => `<div class="sent"><span class="tag 收">收</span><div><div class="en">${esc(u.en)} ${sayBtn(u.en)}</div><div class="zh">${esc(u.zh)}</div></div></div>`).join('')}
+      <h3>三句绝对不能写</h3><ul>${T.never.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>
+    <div class="card"><h2>📝 考场 6 步</h2><ol>${T.examTips.map(t => `<li>${esc(t)}</li>`).join('')}</ol></div>
+    <div class="card"><h2>✍️ 小检查：默写万能开头（不看上面）</h2>
+      <p class="small muted">英文写出来：我的项目叫什么、DARK 是什么、它藏什么、在什么之前藏。</p>
+      <textarea class="ans" id="tplText" style="min-height:110px" placeholder="My project is ...">${esc(st.draft.__tpl || '')}</textarea>
+      <div class="row" style="margin-top:8px"><button class="btn primary" data-act="tplCheck">检查</button><span class="wc" id="tplWc"></span></div>
+      <div id="tplRes"></div></div>`;
+  }
+  const TPL_POINTS = [
+    { zh: '项目名 PrivTrim-IoT', en: 'PrivTrim-IoT', re: 'privtrim' }, { zh: '机制 DARK', en: 'DARK', re: '\\bdark\\b' },
+    { zh: '固定规则，没有 AI 模型', en: 'a fixed rule with no AI model', re: 'fixed|rule|no (ai|model)' },
+    { zh: '藏账号 / 邮箱 / 电话', en: 'account IDs, e-mails and phone numbers', re: 'account|e-?mail|phone' },
+    { zh: '发给大模型之前', en: 'before the log is sent to an LLM', re: 'before|llm' },
+  ];
+
+  // ----- question pages -----
+  function vQ() {
+    const q = Q[st.cur]; const sub = st.sub[q.id] || 'learn';
+    const list = C.groups.map(g => `<div class="qlist"><span class="small muted" style="width:100%">${esc(g.zh)} · ${esc(g.en)}</span>${g.ids.map(id => `<button class="qchip${id === q.id ? ' on' : ''}${Q[id].optional ? ' opt' : ''}" data-act="openq" data-id="${id}">${id} ${Q[id].emoji} <span class="st">${starStr(id)}</span></button>`).join('')}</div>`).join('');
+    const subs = [['learn', '① 看懂', st.seen[q.id]], ['draw', '② 画图', diagDone(q.id)], ['cloze', '③ 填空', (st.cloze[q.id] || 0) >= PASS_CLOZE], ['recall', '④ 默写', passes(q.id).length > 0]];
+    const idx = ALL.findIndex(x => x.id === q.id);
+    const body = { learn: qLearn, draw: qDraw, cloze: qCloze, recall: qRecall }[sub](q);
+    return `<details class="card noprint" ${st.listOpen ? 'open' : ''} data-act="listToggle"><summary>题目列表（点开选题）</summary>${list}</details>
+    <div class="card qhead">
+      <div class="row"><span class="chip">${q.id}</span><span class="chip">${q.emoji} ${esc(q.station)}</span><span class="chip">${esc((C.groups.find(g => g.g === q.g) || {}).zh || '')}</span>${q.optional ? '<span class="chip">选学</span>' : ''}<span class="sp"></span><span class="st" style="color:#e0a800">${starStr(q.id)}</span></div>
+      <p class="qen">${esc(q.q)} ${sayBtn(q.q)}</p><p class="qzh">${esc(q.qzh)}</p>
+      <div class="small"><b>认题：</b>${esc(q.trigger)}</div>
+      <div class="subtabs">${subs.map(([s, t, done]) => `<button class="sub${s === sub ? ' on' : ''}" data-act="sub" data-s="${s}">${t}<span class="dot">${done ? '✅' : ''}</span></button>`).join('')}</div>
+    </div>
+    ${body}
+    <div class="row noprint"><button class="btn" data-act="openq" data-id="${(ALL[idx - 1] || ALL[0]).id}" ${idx === 0 ? 'disabled' : ''}>← 上一题</button><span class="sp"></span>
+      <button class="btn primary" data-act="openq" data-id="${(ALL[idx + 1] || ALL[idx]).id}" ${idx === ALL.length - 1 ? 'disabled' : ''}>下一题 →</button></div>`;
+  }
+  function qLearn(q) {
+    const sents = q.sents.map(s => `<div class="sent"><span class="tag ${s.k}">${s.k}</span><div><div class="en">${markKeys(s.en)} ${sayBtn(s.en)}</div><div class="zh">${esc(s.zh)}</div></div></div>`).join('');
+    const full = fullAnswer(q);
+    return `<div class="card"><h2>1 · 先懂（白话）</h2>${q.plain.map(p => `<p style="margin:6px 0">${esc(p)}</p>`).join('')}</div>
+    <div class="card"><h2>2 · 记住这个画面 ${q.emoji}</h2><div class="box scene">${esc(q.scene)}</div><div class="box rhyme">🎵 ${esc(q.rhyme)}</div>
+      <div class="small"><b>一句话英文：</b>${esc(q.short)} ${sayBtn(q.short)}</div></div>
+    <div class="card"><h2>3 · 满分英文答案（${countWords(full)} 词） <button class="btn small" data-act="sayall">🔊 朗读全文</button></h2>
+      <p class="small muted">黄色高亮 = 必须写出的关键词（填空会考）。灰色的开头 / 收尾是万能句，每题都能用。</p>
+      <div class="sent dim"><span class="tag 开">开</span><div><div class="en">${esc(C.open.en)}</div><div class="zh">${esc(C.open.zh)}</div></div></div>
+      ${sents}
+      <div class="sent dim"><span class="tag 收">收</span><div><div class="en">${esc(C.close[q.close].en)}</div><div class="zh">${esc(C.close[q.close].zh)}</div></div></div>
+      <div class="row" style="margin-top:12px"><button class="btn primary" data-act="seen">我看懂了 → 去画图</button></div></div>`;
+  }
+  function qDraw(q) {
+    const d = st.diag[q.id] || [];
+    return `<div class="card"><h2>画图（考场上第一件事）</h2>
+      <ol class="steps">${q.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+      <p class="small muted">做法：先照着画一遍 → 点「盖住」，凭记忆在纸上再画一遍 → 点「显示」对照，逐条打勾。</p>
+      ${figBlock(q.id, q.fig)}
+      <h3>自检清单（你的图上有没有）</h3>
+      ${q.checks.map((c, i) => `<label class="chk"><input type="checkbox" data-dchk="${i}" ${d[i] ? 'checked' : ''}> ${esc(c)}</label>`).join('')}
+      <div class="row" style="margin-top:10px">${diagDone(q.id) ? '<span class="chip ok">🖼 图自检完成</span>' : ''}<span class="sp"></span><button class="btn primary" data-act="sub" data-s="cloze">去填空 →</button></div></div>`;
+  }
+  function qCloze(q) {
+    const cz = ui.cloze && ui.cloze.id === q.id ? ui.cloze : (ui.cloze = { id: q.id, vals: {}, checked: false, show: false, hint: false });
+    let n = 0;
+    const rows = q.sents.map(s => {
+      const en = esc(s.en).replace(/\{\{(.+?)\}\}/g, (_, ans) => {
+        const i = n++; const v = cz.vals[i] || ''; let cls = '', fix = '';
+        if (cz.checked) { const ok = blankOk(v, ans); cls = ok ? ' ok' : ' bad'; if (!ok) fix = `<span class="fix">${ans}</span>`; }
+        const val = cz.show ? ans : v;
+        return `<input class="blank${cls}" data-blank="${i}" data-ans="${ans}" value="${esc(val)}" size="${Math.max(4, ans.length + 1)}" placeholder="${cz.hint ? esc(ans[0]) + '…' : ''}" autocomplete="off" autocapitalize="off" spellcheck="false">${fix}`;
+      });
+      return `<div class="sent"><span class="tag ${s.k}">${s.k}</span><div><div class="en">${en}</div><div class="zh">${esc(s.zh)}</div></div></div>`;
+    }).join('');
+    const best = st.cloze[q.id];
+    return `<div class="card"><h2>填空：把关键词填回去 <span class="small muted">（中文意思在下面，拼写错 1–2 个字母也算对）</span></h2>
+      ${rows}
+      <div class="row" style="margin-top:12px"><button class="btn primary" data-act="clozeCheck">检查</button><button class="btn small" data-act="clozeHint">提示首字母</button><button class="btn small" data-act="clozeShow">显示答案</button><button class="btn small" data-act="clozeReset">清空重来</button><span class="sp"></span><span class="small muted">${best !== undefined ? '最好成绩 ' + Math.round(best * 100) + '%' : ''}</span></div>
+      <div id="clozeRes">${cz.res || ''}</div></div>`;
+  }
+  function qRecall(q) {
+    const r = ui.recResult && ui.recResult.id === q.id ? ui.recResult : null;
+    const draft = st.draft[q.id] || '';
+    const hint = ui.recHint === q.id;
+    return `<div class="card"><h2>默写：不看答案，用英文写出要点 <span class="small muted">（目标：要点覆盖 ≥ 75%，至少 40 词）</span></h2>
+      <p class="small muted">可以先在纸上写，再把要点敲进来检查。不用写成完整文章：核心句 + 每个要点一句 + 数字。拼写不用完美，关键词对就行。</p>
+      <p><b>${esc(q.q)}</b></p>
+      ${hint ? `<div class="box plain"><b>💡 中文要点（这次默写不计入过关）：</b><ol>${q.points.map(p => `<li>${esc(p.zh)}</li>`).join('')}</ol></div>` : ''}
+      <textarea class="ans" id="recText" data-qid="${q.id}" placeholder="Start with the answer: ...">${esc(draft)}</textarea>
+      <div class="row" style="margin-top:8px"><button class="btn primary" data-act="recCheck">检查</button><button class="btn small" data-act="recHint">💡 提示</button><button class="btn small" data-act="recClear">清空重来</button><span class="sp"></span><span class="wc" id="recWc">${countWords(draft)} 词</span></div>
+      ${r ? recResultHtml(q, r) : ''}
+      ${historyHtml(q.id)}</div>`;
+  }
+  function recResultHtml(q, r) {
+    const hit = r.marks.filter(Boolean).length, cov = hit / q.points.length;
+    const verdict = r.hint ? `<div class="verdict">${Math.round(cov * 100)}% —— 用了提示，这次是练习，不计入过关。</div>`
+      : r.ok ? `<div class="verdict ok-t">✓ 过关！要点 ${hit}/${q.points.length}（${Math.round(cov * 100)}%）${isSolid(q.id) ? ' · ★★★★ 牢固' : ' · 15 分钟后会提醒你再默一次'}</div>`
+      : `<div class="verdict bad-t">✗ 还差一点：要点 ${hit}/${q.points.length}（${Math.round(cov * 100)}%），${r.words < 40 ? '而且字数不到 40，' : ''}看下面红色的几条，回「看懂」再读一遍，然后清空重来。</div>`;
+    return `${verdict}<ul class="pts">${q.points.map((p, i) => `<li class="${r.marks[i] ? 'y' : 'n'}"><span class="m">${r.marks[i] ? '✓' : '✗'}</span><div>${esc(p.zh)}<div class="e">${esc(p.en)}</div></div></li>`).join('')}</ul>
+      <details><summary>对照满分答案</summary>${q.sents.map(s => `<div class="sent"><span class="tag ${s.k}">${s.k}</span><div><div class="en">${markKeys(s.en)}</div><div class="zh">${esc(s.zh)}</div></div></div>`).join('')}</details>`;
+  }
+  function historyHtml(id) {
+    const h = st.rec[id] || []; if (!h.length) return '';
+    return `<p class="small muted" style="margin-top:10px">默写记录：${h.slice(-6).map(a => `<span class="chip ${a.ok && !a.hint ? 'ok' : 'bad'}">${new Date(a.ts).toTimeString().slice(0, 5)} ${Math.round(a.cov * 100)}%${a.hint ? ' 提示' : ''}</span>`).join(' ')}</p>`;
+  }
+
+  // ----- quizzes -----
+  function buildQuiz(kind) {
+    const numItems = list => list.map(n => { const opts = shuffle(n.o); return { q: n.q, opts, ans: opts.indexOf(n.o[0]) }; });
+    if (kind === 'basic') {
+      const words = shuffle(C.basics.words).slice(0, 6).map(w => { const others = shuffle(C.basics.words.filter(x => x !== w)).slice(0, 3); const opts = shuffle([w, ...others]); return { q: `“${w.en}” 是什么意思？`, opts: opts.map(o => o.zh + ' —— ' + o.d), ans: opts.indexOf(w) }; });
+      return shuffle([...numItems(shuffle(C.numQuiz).slice(0, 10)), ...words]);
+    }
+    if (kind === 'nums') return numItems(shuffle(C.numQuiz));
+    return shuffle(MAIN).map(q => { const others = shuffle(MAIN.filter(x => x !== q)).slice(0, 3); const opts = shuffle([q, ...others]);
+      return { q: q.q, opts: opts.map(o => o.short), ans: opts.indexOf(q), note: `${q.id} · ${q.emoji} ${q.station} · ${q.rhyme}` }; });
+  }
+  function quizArea(kind) {
+    const z = ui.quiz && ui.quiz.kind === kind ? ui.quiz : null;
+    const best = st.best[kind];
+    if (!z) return `<div class="row"><button class="btn primary" data-act="quiz" data-k="${kind}">开始</button><span class="small muted">${best !== undefined ? '最好成绩 ' + Math.round(best * 100) + '%' : ''}</span></div>`;
+    if (z.i >= z.items.length) {
+      const sc = z.picks.filter((p, i) => p === z.items[i].ans).length, pct = sc / z.items.length;
+      const wrong = z.items.map((it, i) => ({ it, p: z.picks[i] })).filter(x => x.p !== x.it.ans);
+      return `<div class="big">${sc} / ${z.items.length}</div><p>${pct >= (kind === 'match' ? 15 / 17 : 0.8) ? '✓ 达标！' : '还没达标：看下面错的题，过一会儿再做一次。'}</p>
+        ${wrong.map(({ it, p }) => `<div class="box plain"><b>${esc(it.q)}</b><br><span class="bad-t">你选：${esc(it.opts[p])}</span><br><span class="ok-t">正确：${esc(it.opts[it.ans])}</span>${it.note ? `<br><span class="small">${esc(it.note)}</span>` : ''}</div>`).join('')}
+        <button class="btn primary" data-act="quiz" data-k="${kind}">再做一次</button>`;
+    }
+    const it = z.items[z.i], picked = z.picks[z.i];
+    const opts = it.opts.map((o, k) => { let c = 'opt'; if (picked !== undefined) { if (k === it.ans) c += ' correct'; else if (k === picked) c += ' wrong'; }
+      return `<button class="${c}" data-act="qpick" data-i="${k}" ${picked !== undefined ? 'disabled' : ''}><span class="k">${'ABCD'[k]}</span><span>${esc(o)}</span></button>`; }).join('');
+    return `<div class="prog"><i style="width:${z.i * 100 / z.items.length}%"></i></div><p class="small muted">第 ${z.i + 1} / ${z.items.length} 题</p>
+      <p><b>${esc(it.q)}</b></p>${opts}
+      ${picked !== undefined ? `<p class="${picked === it.ans ? 'ok-t' : 'bad-t'}">${picked === it.ans ? '✓ 对' : '✗ 错'}${it.note ? ' —— ' + esc(it.note) : ''}</p><button class="btn primary" data-act="qnext">下一题 →</button>` : ''}`;
+  }
+
+  // ----- mix -----
+  function vMix() {
+    const due = dueList();
+    return `<div class="card"><h2>🔀 看题认站（17 题打乱）</h2><p class="small muted">考场上你只看到英文题目。这里给你英文原题，选出它对应的「一句话答案」。目标 ≥ 15 / 17。</p><div id="quizCard">${quizArea('match')}</div></div>
+    <div class="card"><h2>🔢 数字快问（14 题）</h2>${quizArea('nums')}</div>
+    <div class="card"><h2>⏰ 到期的间隔重默</h2>${due.length ? due.map(id => `<button class="btn" data-act="openq" data-id="${id}" data-s="recall">${id} ${Q[id].emoji} ${esc(Q[id].station)}</button>`).join(' ') : '<p class="muted">现在没有到期的题。第一次默写过关 15 分钟后，题目会出现在这里。</p>'}
+      <h3>还没过默写的题</h3>${MAIN.filter(q => !passes(q.id).length).map(q => `<button class="btn small" data-act="openq" data-id="${q.id}" data-s="recall">${q.id}</button>`).join(' ') || '<p class="ok-t">17 题全部默写过关 ✓</p>'}</div>`;
+  }
+
+  // ----- mock -----
+  function vMock() {
+    const m = st.mock;
+    if (!m) {
+      const hist = st.mocks.slice(0, 8).map(h => `<tr><td class="small">${h.t}</td><td>${h.items.map(x => `<span class="chip ${x.ok ? 'ok' : 'bad'}">${x.id} ${x.words} 词 ${Math.round(x.cov * 100)}%</span>`).join(' ')}</td></tr>`).join('');
+      return `<div class="card"><h2>⏱ 模拟考：和真考一样，写完整答案</h2>
+        <p>只给英文题目，每题 <b>${MOCK_MIN} 分钟</b>：先在纸上画图，再把答案打进来（按「开 · 答 · 理 · 数 · 限 · 图 · 收」写）。<b>通过 = 至少 ${MOCK_WORDS} 词 + 要点覆盖 ≥ 75%</b>。通过的题直接算 ★★★★ 牢固。</p>
+        <p class="small muted">系统优先抽你最弱的题（星最少的）。</p>
+        <div class="row"><button class="btn primary" data-act="mockStart" data-n="1">抽 1 题（12 分钟）</button><button class="btn primary" data-act="mockStart" data-n="2">抽 2 题（24 分钟）</button><button class="btn" data-act="mockStart" data-n="3">抽 3 题（36 分钟）</button></div>
+        <h3>指定某一题</h3><div class="row">${MAIN.map(q => `<button class="btn small" data-act="mockStart" data-n="1" data-id="${q.id}">${q.id}</button>`).join('')}</div></div>
+        ${hist ? `<div class="card"><h2>模考记录</h2><table class="t">${hist}</table></div>` : ''}`;
+    }
+    if (m.done) return mockResults();
+    const q = Q[m.ids[m.i]], text = m.ans[q.id] || '';
+    return `<div class="card"><div class="row"><h2 style="margin:0">模考 · 第 ${m.i + 1} / ${m.ids.length} 题</h2><span class="sp"></span><span class="timer" id="mockTimer"></span></div>
+      <p style="margin-top:12px"><b>${esc(q.q)}</b></p>
+      <p class="small muted">先在纸上画图（1 分钟）。然后写：万能开头 → 直接回答 → 3–4 个要点 + 数字 → 一句局限 → Figure … shows … → 收尾。</p>
+      <textarea class="ans" id="mockText" data-qid="${q.id}" style="min-height:300px" placeholder="My project is PrivTrim-IoT. ...">${esc(text)}</textarea>
+      <div class="row" style="margin-top:8px"><span class="wc" id="mockWc">${countWords(text)} 词（目标 ≥ ${MOCK_WORDS}）</span><span class="sp"></span>
+        <button class="btn" data-act="mockGo" data-d="-1" ${m.i === 0 ? 'disabled' : ''}>← 上一题</button><button class="btn" data-act="mockGo" data-d="1" ${m.i >= m.ids.length - 1 ? 'disabled' : ''}>下一题 →</button>
+        <button class="btn primary" data-act="mockSubmit">交卷</button><button class="btn small" data-act="mockQuit">放弃</button></div></div>`;
+  }
+  function startMock(n, only) {
+    let ids;
+    if (only) ids = [only];
+    else { const pool = shuffle(MAIN).sort((a, b) => (lvl(a.id) + (isSolid(a.id) ? 2 : 0)) - (lvl(b.id) + (isSolid(b.id) ? 2 : 0))); ids = pool.slice(0, n).map(q => q.id); }
+    st.mock = { ids, i: 0, ans: {}, start: Date.now(), dur: ids.length * MOCK_MIN * 60, done: false };
+    render();
+  }
+  function submitMock(auto) {
+    const m = st.mock; if (!m || m.done) return;
+    if (!auto && !confirm('确定交卷吗？')) return;
+    m.done = true; m.used = Math.round((Date.now() - m.start) / 1000);
+    m.res = m.ids.map(id => { const q = Q[id], text = m.ans[id] || '', marks = grade(q.points, text), cov = marks.filter(Boolean).length / q.points.length, words = countWords(text), ok = cov >= PASS_REC && words >= MOCK_WORDS;
+      if (ok) st.mockPass[id] = Date.now();
+      (st.rec[id] ||= []).push({ ts: Date.now(), cov, words, ok: cov >= PASS_REC && words >= 40, hint: false, mock: true });
+      return { id, marks, cov, words, ok }; });
+    st.mocks.unshift({ t: new Date().toLocaleString().slice(0, 16), items: m.res.map(r => ({ id: r.id, words: r.words, cov: r.cov, ok: r.ok })) }); st.mocks = st.mocks.slice(0, 20);
+    render();
+  }
+  function mockResults() {
+    const m = st.mock;
+    const blocks = m.res.map(r => { const q = Q[r.id], d = st.diag[q.id] || [];
+      return `<div class="card"><h2>${q.id} ${q.emoji} ${esc(q.station)} — ${r.ok ? '<span class="ok-t">✓ 通过</span>' : '<span class="bad-t">✗ 未通过</span>'}</h2>
+        <p>${r.words} 词（目标 ≥ ${MOCK_WORDS}）· 要点 ${r.marks.filter(Boolean).length}/${q.points.length}（${Math.round(r.cov * 100)}%，目标 ≥ 75%）</p>
+        <ul class="pts">${q.points.map((p, i) => `<li class="${r.marks[i] ? 'y' : 'n'}"><span class="m">${r.marks[i] ? '✓' : '✗'}</span><div>${esc(p.zh)}<div class="e">${esc(p.en)}</div></div></li>`).join('')}</ul>
+        <h3>你纸上的图（对照下面的标准图打勾）</h3>${q.checks.map((c, i) => `<label class="chk"><input type="checkbox" data-dchk="${i}" data-qid="${q.id}" ${d[i] ? 'checked' : ''}> ${esc(c)}</label>`).join('')}
+        <details><summary>标准图 + 满分答案</summary><div class="figwrap">${svg(q.fig)}</div>${q.sents.map(s => `<div class="sent"><span class="tag ${s.k}">${s.k}</span><div><div class="en">${markKeys(s.en)}</div><div class="zh">${esc(s.zh)}</div></div></div>`).join('')}</details>
+        <details><summary>你写的答案</summary><p style="white-space:pre-wrap">${esc(m.ans[q.id] || '（空）')}</p></details></div>`; }).join('');
+    return `<div class="card"><h2>模考结果</h2><p>用时 ${Math.round(m.used / 60)} 分钟。${m.res.every(r => r.ok) ? '全部通过，这几题已经是 ★★★★。' : '没通过的题：回到那题的「默写」，看红色要点，再写一次。'}</p>
+      <button class="btn primary" data-act="mockQuit">返回模考首页</button></div>${blocks}`;
+  }
+
+  // ----- cheat sheet -----
+  function vCheat() {
+    const B = C.basics;
+    const rows = MAIN.map(q => `<tr><td><b>${q.id}</b><br>${q.emoji}</td><td>${esc(q.station)}<br><span class="muted">${esc(q.trigger.replace(/^看到\s*/, '').split('→')[0])}</span></td><td>${esc(q.short)}<br><span class="muted">${esc(q.rhyme)}</span></td></tr>`).join('');
+    return `<div class="card"><div class="row noprint"><h2 style="margin:0">📋 考前速查卡</h2><span class="sp"></span><button class="btn small" data-act="print">打印 / 存 PDF</button></div>
+      <div class="box plain"><b>万能开头：</b>${esc(C.open.en)}</div>
+      <div class="grid2"><div><b>DARK 四格</b><div class="figwrap">${svg(B.masters[1].fig)}</div></div>
+      <div><b>必背数字</b><table class="t cheat">${B.numbers.map(n => `<tr><td><b>${esc(n.n)}</b></td><td>${esc(n.zh)}</td></tr>`).join('')}</table></div></div>
+      <h3>17 题：认题词 → 一句话答案 → 口诀</h3><table class="t cheat"><tr><th></th><th>站 / 认题词</th><th>一句话答案 · 口诀</th></tr>${rows}</table>
+      <h3>万能句</h3><ul>${C.template.universal.map(u => `<li>${esc(u.en)}</li>`).join('')}</ul>
+      <h3>考场 6 步</h3><ol>${C.template.examTips.map(t => `<li>${esc(t)}</li>`).join('')}</ol></div>`;
+  }
+
+  // ---------- events ----------
+  function openQ(id, sub) { st.cur = id; st.view = 'q'; if (sub) st.sub[id] = sub; ui.recResult = null; ui.recHint = false; render(); }
+  const ACT = {
+    go: b => { st.view = b.dataset.v; if (st.view !== 'mix' && st.view !== 'basics') ui.quiz = null; render(); },
+    opengroup: b => { const g = C.groups.find(x => x.g === +b.dataset.g); const id = g.ids.find(i => lvl(i) < 3) || g.ids[0]; openQ(id); },
+    start: () => { st.start = Date.now(); render(true); },
+    lock: () => { localStorage.removeItem(LS.key); location.reload(); },
+    openq: b => openQ(b.dataset.id, b.dataset.s),
+    sub: b => { st.sub[st.cur] = b.dataset.s; ui.recResult = null; render(); },
+    seen: () => { st.seen[st.cur] = Date.now(); st.sub[st.cur] = 'draw'; render(); },
+    say: b => speak(ui.say[+b.dataset.i]),
+    sayall: () => { const q = Q[st.cur]; speak(fullAnswer(q)); },
+    hidefig: b => { ui.hideFig[b.dataset.f] = !ui.hideFig[b.dataset.f]; render(true); },
+    toggleZh: () => { ui.zhHidden = !ui.zhHidden; render(true); },
+    print: () => window.print(),
+    resetAll: () => { if (confirm('清空全部学习进度（星星、默写记录、模考记录）？这个操作不能撤销。')) { st = blank(); ui.quiz = null; render(); } },
+    clozeCheck: () => { const cz = ui.cloze; readBlanks(); cz.checked = true; cz.show = false;
+      const ins = [...document.querySelectorAll('input.blank')]; const ok = ins.filter(i => blankOk(cz.vals[i.dataset.blank] || '', i.dataset.ans)).length, sc = ok / ins.length;
+      if (!cz.hint) st.cloze[st.cur] = Math.max(st.cloze[st.cur] || 0, sc);
+      cz.res = `<div class="verdict ${sc >= PASS_CLOZE ? 'ok-t' : 'bad-t'}">${ok} / ${ins.length}（${Math.round(sc * 100)}%）${sc >= PASS_CLOZE ? (cz.hint ? ' —— 用了首字母提示，这次不记分，清空后再来一次' : ' ✓ 过关，去默写') : ' —— 绿色小字是正确答案，读一遍后点「清空重来」'}</div>` +
+        (sc >= PASS_CLOZE && !cz.hint ? `<button class="btn primary" data-act="sub" data-s="recall">去默写 →</button>` : '');
+      render(true); },
+    clozeHint: () => { readBlanks(); ui.cloze.hint = true; render(true); },
+    clozeShow: () => { readBlanks(); ui.cloze.show = true; ui.cloze.checked = false; ui.cloze.hint = true; ui.cloze.res = '<p class="small muted">答案已显示（这次不记分）。读两遍，然后点「清空重来」自己填。</p>'; render(true); },
+    clozeReset: () => { ui.cloze = null; render(true); },
+    recHint: () => { ui.recHint = st.cur; render(true); },
+    recClear: () => { st.draft[st.cur] = ''; ui.recResult = null; ui.recHint = false; render(true); },
+    recCheck: () => { const q = Q[st.cur], text = $('#recText').value; st.draft[q.id] = text;
+      const marks = grade(q.points, text), cov = marks.filter(Boolean).length / q.points.length, words = countWords(text), hint = ui.recHint === q.id, ok = cov >= PASS_REC && words >= 40;
+      (st.rec[q.id] ||= []).push({ ts: Date.now(), cov, words, ok, hint });
+      ui.recResult = { id: q.id, marks, words, ok, hint }; render(true); },
+    tplCheck: () => { const t = $('#tplText').value; st.draft.__tpl = t; const marks = grade(TPL_POINTS, t), hit = marks.filter(Boolean).length;
+      if (hit >= 4) st.tplDone = true;
+      $('#tplRes').innerHTML = `<div class="verdict ${hit >= 4 ? 'ok-t' : 'bad-t'}">${hit} / ${TPL_POINTS.length}${hit >= 4 ? ' ✓ 记住了' : ' —— 再读一遍上面的万能开头'}</div><ul class="pts">${TPL_POINTS.map((p, i) => `<li class="${marks[i] ? 'y' : 'n'}"><span class="m">${marks[i] ? '✓' : '✗'}</span><div>${esc(p.zh)}<div class="e">${esc(p.en)}</div></div></li>`).join('')}</ul>`; save(); },
+    quiz: b => { ui.quiz = { kind: b.dataset.k, items: buildQuiz(b.dataset.k), i: 0, picks: [] }; render(true); },
+    qpick: b => { const z = ui.quiz; if (z.picks[z.i] !== undefined) return; z.picks[z.i] = +b.dataset.i;
+      if (z.i === z.items.length - 1) { const sc = z.picks.filter((p, i) => p === z.items[i].ans).length / z.items.length; st.best[z.kind] = Math.max(st.best[z.kind] || 0, sc); }
+      render(true); },
+    qnext: () => { ui.quiz.i++; render(true); },
+    mockStart: b => { if (st.mock && !st.mock.done && !confirm('放弃当前模考？')) return; startMock(+b.dataset.n, b.dataset.id); },
+    mockGo: b => { saveMockText(); st.mock.i += +b.dataset.d; render(); },
+    mockSubmit: () => { saveMockText(); submitMock(false); },
+    mockQuit: () => { if (st.mock && !st.mock.done && !confirm('放弃这次模考？写的内容不会计分。')) return; st.mock = null; render(); },
+    listToggle: () => {},
+  };
+  function readBlanks() { document.querySelectorAll('input.blank').forEach(i => { if (!ui.cloze.show) ui.cloze.vals[i.dataset.blank] = i.value; }); }
+  function saveMockText() { const t = $('#mockText'); if (t && st.mock) st.mock.ans[t.dataset.qid] = t.value; save(); }
+
+  document.getElementById('app').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'DETAILS') return;
+    const f = ACT[b.dataset.act]; if (f) { e.preventDefault(); f(b, e); }
+  });
+  document.getElementById('app').addEventListener('toggle', e => { if (e.target.dataset && e.target.dataset.act === 'listToggle') { st.listOpen = e.target.open; save(); } }, true);
+  document.getElementById('app').addEventListener('input', e => {
+    const t = e.target;
+    if (t.id === 'recText') { st.draft[t.dataset.qid] = t.value; $('#recWc').textContent = countWords(t.value) + ' 词'; save(); }
+    else if (t.id === 'mockText') { st.mock.ans[t.dataset.qid] = t.value; $('#mockWc').textContent = `${countWords(t.value)} 词（目标 ≥ ${MOCK_WORDS}）`; save(); }
+    else if (t.id === 'tplText') { st.draft.__tpl = t.value; $('#tplWc').textContent = countWords(t.value) + ' 词'; save(); }
+    else if (t.classList.contains('blank') && ui.cloze) { ui.cloze.vals[t.dataset.blank] = t.value; }
+  });
+  document.getElementById('app').addEventListener('change', e => {
+    const t = e.target; if (t.dataset.dchk === undefined) return;
+    const id = t.dataset.qid || st.cur; (st.diag[id] ||= [])[+t.dataset.dchk] = t.checked; save();
+    if (!t.dataset.qid) render(true);
+  });
+  document.getElementById('app').addEventListener('keydown', e => {
+    if (e.target.classList && e.target.classList.contains('blank') && e.key === 'Enter') { e.preventDefault(); const all = [...document.querySelectorAll('input.blank')]; const i = all.indexOf(e.target); if (all[i + 1]) all[i + 1].focus(); else ACT.clozeCheck(); }
+  });
+})();
+</script>
+</body>
+</html>
