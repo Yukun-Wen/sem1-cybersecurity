@@ -83,6 +83,19 @@ header.top h1{font-size:18px;margin:0}
 .meter i{display:block;height:100%;background:var(--ok)}
 .empty{padding:30px;text-align:center;color:var(--muted)}
 .hint{font-size:12px;color:var(--muted);margin-top:10px}
+.hook{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--chip);font-size:14px}
+.modes{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;margin-bottom:12px;align-items:center}
+.modes .lbl{font-size:13px;color:var(--muted);margin-right:4px}
+.sesshead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;margin-bottom:12px}
+.sesshead h2{font-size:16px;margin:0}
+.timer{font:700 20px ui-monospace,Consolas,monospace}
+.timer.low{color:var(--bad)}
+.opt.picked{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.opt.picked .k{background:var(--accent);color:var(--accent-ink)}
+.cell.ans{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.review-item{border-top:1px solid var(--line);padding:12px 0}
+.review-item .stem{font-size:15px}
+.big{font-size:32px;font-weight:800}
 @media (max-width:600px){ .stats{grid-template-columns:repeat(2,1fr)} .stem{font-size:16px} }
 </style>
 </head>
@@ -126,11 +139,26 @@ header.top h1{font-size:18px;margin:0}
     <button class="btn small" id="resetBtn">重置本轮</button>
     <button class="btn small" id="lockBtn" title="锁定并清除本设备记住的密钥">锁定</button>
   </div>
-  <div class="stats" id="stats"></div>
-  <div class="prog"><i id="progBar"></i></div>
-  <article class="card" id="qcard"></article>
-  <div class="card grid" id="grid"></div>
-  <section class="card" id="summary"></section>
+  <div class="card modes">
+    <span class="lbl">考前冲刺：</span>
+    <button class="btn small" id="mock50Btn" title="从 500 题中按主题比例抽 50 题（Round 3 占 40%），60 分钟，交卷后统一出分和解析">⏱ 模拟考 · 50 题 / 60 分钟</button>
+    <button class="btn small" id="mockR3Btn" title="Round 3 全部 166 题乱序，150 分钟，交卷后出分">⏱ Round 3 全真模考 · 166 题 / 150 分钟</button>
+    <button class="btn small" id="reviewBtn" title="间隔重练：答错过的题要在两次不同的复习中都答对才算掌握">🔁 错题本复习</button>
+  </div>
+  <div id="practice">
+    <div class="stats" id="stats"></div>
+    <div class="prog"><i id="progBar"></i></div>
+    <article class="card" id="qcard"></article>
+    <div class="card grid" id="grid"></div>
+    <section class="card" id="summary"></section>
+  </div>
+  <div id="sess" class="hidden">
+    <div class="card sesshead"><h2 id="sessTitle"></h2><span class="timer" id="timer"></span>
+      <span><button class="btn small primary" id="submitBtn">交卷</button> <button class="btn small" id="quitBtn">退出</button></span></div>
+    <div class="prog"><i id="sessBar"></i></div>
+    <article class="card" id="sessCard" style="padding:20px"></article>
+    <div class="card grid" id="sessGrid"></div>
+  </div>
 </main>
 
 <script>
@@ -144,8 +172,9 @@ header.top h1{font-size:18px;margin:0}
   let list = [], cur = 0;
 
   function load() {
-    try { return Object.assign({ ans: {}, redo: {}, round: '1', filter: 'all', order: 'seq', seed: Date.now() % 100000, pos: {} }, JSON.parse(localStorage.getItem(LS.st) || '{}')); }
-    catch { return { ans: {}, redo: {}, round: '1', filter: 'all', order: 'seq', seed: 1, pos: {} }; }
+    const d = () => ({ ans: {}, redo: {}, round: '1', filter: 'all', order: 'seq', seed: Date.now() % 100000, pos: {}, hist: {}, sess: null, log: [] });
+    try { return Object.assign(d(), JSON.parse(localStorage.getItem(LS.st) || '{}')); }
+    catch { return d(); }
   }
   const save = () => localStorage.setItem(LS.st, JSON.stringify(state));
   const norm = k => k.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -230,16 +259,29 @@ header.top h1{font-size:18px;margin:0}
     $('#lockBtn').addEventListener('click', () => { localStorage.removeItem(LS.key); location.reload(); });
     $('#grid').addEventListener('click', e => { const c = e.target.closest('.cell'); if (!c) return; cur = +c.dataset.i; render(); window.scrollTo({ top: $('#qcard').offsetTop - 12, behavior: 'smooth' }); });
     document.addEventListener('keydown', onKey);
-    buildList(true); render();
+    Object.entries(state.ans).forEach(([id, a]) => { if (BYID[id] && a !== BYID[id].answer && !state.hist[id]) state.hist[id] = { w: 1, s: 0, sid: 'practice' }; });
+    $('#mock50Btn').addEventListener('click', () => startSession('mock50'));
+    $('#mockR3Btn').addEventListener('click', () => startSession('mockR3'));
+    $('#reviewBtn').addEventListener('click', () => startSession('review'));
+    $('#submitBtn').addEventListener('click', () => submitSession(false));
+    $('#quitBtn').addEventListener('click', () => {
+      const s = state.sess;
+      if (s && !s.done && s.kind !== 'review' && !confirm('退出后本次模考作废（不计分），确定吗？')) return;
+      state.sess = null; save(); showSession();
+    });
+    $('#sessGrid').addEventListener('click', e => { const c = e.target.closest('.cell'); if (!c || !state.sess) return; state.sess.cur = +c.dataset.i; save(); renderSession(); });
+    if (state.sess) showSession(); else { buildList(true); render(); }
   }
 
   function onKey(e) {
     if (!BANK || e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toUpperCase();
     const i = ['1', '2', '3', '4'].indexOf(k) >= 0 ? +k - 1 : LETTERS.indexOf(k);
-    if (i >= 0) { choose(i); e.preventDefault(); }
-    else if (e.key === 'ArrowRight' || e.key === 'Enter') { go(1); e.preventDefault(); }
-    else if (e.key === 'ArrowLeft') { go(-1); e.preventDefault(); }
+    const inSess = state.sess && !$('#sess').classList.contains('hidden');
+    if (inSess && state.sess.done && state.sess.kind !== 'review') return;
+    if (i >= 0) { inSess ? sessChoose(i) : choose(i); e.preventDefault(); }
+    else if (e.key === 'ArrowRight' || e.key === 'Enter') { inSess ? sessGo(1) : go(1); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft') { inSess ? sessGo(-1) : go(-1); e.preventDefault(); }
   }
   function go(d) { const n = cur + d; if (n < 0 || n >= list.length) return; cur = n; render(); }
 
@@ -247,12 +289,134 @@ header.top h1{font-size:18px;margin:0}
     const q = list[cur]; if (!q || q.id in state.ans) return;
     state.ans[q.id] = i;
     if (i === q.answer && state.filter === 'redo') delete state.redo[q.id];
+    track(q, i === q.answer, 'practice');
     save(); render();
+  }
+
+  // Spaced-retry bookkeeping: w = times wrong, s = correct answers in distinct sessions since last miss.
+  function track(q, ok, sid) {
+    const h = state.hist[q.id] ||= { w: 0, s: 0, sid: '' };
+    if (!ok) { h.w++; h.s = 0; h.sid = sid; }
+    else if (h.w > 0 && h.sid !== sid) { h.s++; h.sid = sid; }
+  }
+  const notebook = () => Object.keys(state.hist).filter(id => BYID[id] && state.hist[id].w > 0 && state.hist[id].s < 2);
+  const hooksHtml = q => (q.hooks || []).map(h => `<div class="hook">💡 ${esc(h)}</div>`).join('');
+  const fbHtml = (q, picked) => {
+    const ok = picked === q.answer;
+    const v = picked === undefined ? `未作答 —— 正确答案是 ${LETTERS[q.answer]}` : ok ? `✓ 回答正确 —— 你选择了 ${LETTERS[picked]}` : `✗ 回答错误 —— 你选择了 ${LETTERS[picked]}，正确答案是 ${LETTERS[q.answer]}`;
+    return `<div class="fb ${ok ? 'ok' : 'bad'}"><div class="v">${v}</div><div class="ex">${esc(q.explanation)}</div>${hooksHtml(q)}</div>`;
+  };
+
+  // ---------- sessions: timed mock exams and notebook review ----------
+  function shuffled(a) { const r = rng(Date.now() % 1e9); a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function sampleByTopic(qs, n) {
+    const by = {}; qs.forEach(q => (by[q.topic] ||= []).push(q));
+    const keys = Object.keys(by); const out = [];
+    keys.forEach(k => { by[k] = shuffled(by[k]); const take = Math.round(n * by[k].length / qs.length); out.push(...by[k].splice(0, take)); });
+    const rest = shuffled(keys.flatMap(k => by[k]));
+    while (out.length < n && rest.length) out.push(rest.pop());
+    return out.slice(0, n);
+  }
+  function startSession(kind) {
+    if (state.sess && !state.sess.done && !confirm('当前有未完成的模考/复习，放弃它并开始新的吗？')) return;
+    const R = n => BANK.rounds[n - 1].questions;
+    let ids, title, dur = 0;
+    if (kind === 'mock50') {
+      ids = shuffled([...sampleByTopic(R(1), 15), ...sampleByTopic(R(2), 15), ...sampleByTopic(R(3), 20)]).map(q => q.id);
+      title = '模拟考 · 50 题'; dur = 60 * 60;
+    } else if (kind === 'mockR3') {
+      ids = shuffled(R(3)).map(q => q.id); title = 'Round 3 全真模考 · 166 题'; dur = 150 * 60;
+    } else {
+      const nb = notebook().sort((a, b) => state.hist[b].w - state.hist[a].w || state.hist[a].s - state.hist[b].s);
+      if (!nb.length) { alert('错题本是空的：先去练习或模考，答错的题会自动进入错题本。'); return; }
+      ids = shuffled(nb.slice(0, 30)).map(String); title = `错题本复习 · ${ids.length} 题（还剩 ${nb.length} 道未掌握）`;
+    }
+    state.sess = { kind, ids, title, dur, start: Date.now(), ans: {}, cur: 0, done: false, sid: 's' + Date.now() };
+    save(); showSession();
+  }
+  let tick = null;
+  function showSession() {
+    const s = state.sess; const on = !!s;
+    $('#practice').classList.toggle('hidden', on); $('#sess').classList.toggle('hidden', !on);
+    document.querySelectorAll('.bar, .modes, #tabs').forEach(el => el.classList.toggle('hidden', on));
+    clearInterval(tick); tick = null;
+    if (!on) { buildList(true); render(); return; }
+    $('#sessTitle').textContent = s.title;
+    $('#submitBtn').classList.toggle('hidden', s.kind === 'review' || s.done);
+    $('#quitBtn').textContent = s.done ? '返回练习' : '退出';
+    if (s.dur && !s.done) { tick = setInterval(updTimer, 1000); updTimer(); } else $('#timer').textContent = '';
+    renderSession();
+  }
+  function remaining() { const s = state.sess; return Math.max(0, Math.round(s.dur - (Date.now() - s.start) / 1000)); }
+  function updTimer() {
+    const t = remaining(); const m = Math.floor(t / 60), sec = t % 60;
+    $('#timer').textContent = `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+    $('#timer').classList.toggle('low', t < 300);
+    if (t <= 0) submitSession(true);
+  }
+  function submitSession(auto) {
+    const s = state.sess; if (!s || s.done) return;
+    if (!auto) { const left = s.ids.filter(id => !(id in s.ans)).length; if (!confirm(left ? `还有 ${left} 题未作答，确定交卷吗？` : '确定交卷吗？')) return; }
+    s.done = true; s.usedSec = Math.round((Date.now() - s.start) / 1000);
+    s.ids.forEach(id => { const q = BYID[id]; if (id in s.ans) track(q, s.ans[id] === q.answer, s.sid); else track(q, false, s.sid); });
+    const score = s.ids.filter(id => s.ans[id] === BYID[id].answer).length;
+    state.log.unshift({ t: new Date().toISOString().slice(0, 16).replace('T', ' '), title: s.title, score, n: s.ids.length, min: Math.round(s.usedSec / 60) });
+    state.log = state.log.slice(0, 20);
+    save(); showSession(); window.scrollTo({ top: 0 });
+  }
+  function sessChoose(i) {
+    const s = state.sess; if (!s || s.done) return; const id = s.ids[s.cur]; const q = BYID[id];
+    if (s.kind === 'review') { if (id in s.ans) return; s.ans[id] = i; track(q, i === q.answer, s.sid); }
+    else s.ans[id] = i; // mock: may change answer until submit, no feedback
+    save(); renderSession();
+  }
+  function sessGo(d) { const s = state.sess; const n = s.cur + d; if (n < 0 || n >= s.ids.length) return; s.cur = n; save(); renderSession(); }
+  function renderSession() {
+    const s = state.sess; const answered = s.ids.filter(id => id in s.ans).length;
+    $('#sessBar').style.width = answered * 100 / s.ids.length + '%';
+    if (s.done && s.kind !== 'review') return renderResults();
+    const q = BYID[s.ids[s.cur]], picked = s.ans[q.id], reveal = s.kind === 'review' && picked !== undefined;
+    const opts = q.options.map((o, i) => {
+      let cls = 'opt';
+      if (reveal && i === q.answer) cls += ' correct'; else if (reveal && i === picked) cls += ' wrong'; else if (!reveal && i === picked) cls += ' picked';
+      return `<button class="${cls}" data-i="${i}" ${reveal ? 'disabled' : ''}><span class="k">${LETTERS[i]}</span><span>${esc(o)}</span></button>`;
+    }).join('');
+    const h = state.hist[q.id];
+    $('#sessCard').innerHTML = `
+      <div class="qmeta"><span class="chip">第 ${s.cur + 1} / ${s.ids.length} 题</span><span class="chip">${q.id}</span><span class="chip">${esc(q.topic)}</span>${s.kind === 'review' && h ? `<span class="chip">错过 ${h.w} 次 · 掌握进度 ${h.s}/2</span>` : ''}</div>
+      <p class="stem">${esc(q.q)}</p><div class="opts">${opts}</div>${reveal ? fbHtml(q, picked) : ''}
+      <div class="nav"><button class="btn" id="sPrev" ${s.cur === 0 ? 'disabled' : ''}>← 上一题</button>
+      <button class="btn primary" id="sNext" ${s.cur >= s.ids.length - 1 ? 'disabled' : ''}>下一题 →</button></div>
+      <div class="hint">${s.kind === 'review' ? '间隔重练：一道错题要在两次不同的复习中都答对才会移出错题本。' : '模考模式：交卷前不显示对错，可以随时改答案；时间到自动交卷。'}</div>`;
+    $('#sessCard').querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => sessChoose(+b.dataset.i)));
+    $('#sPrev').addEventListener('click', () => sessGo(-1)); $('#sNext').addEventListener('click', () => sessGo(1));
+    $('#sessGrid').innerHTML = s.ids.map((id, i) => {
+      const a = s.ans[id]; const cls = a === undefined ? '' : s.kind === 'review' ? (a === BYID[id].answer ? ' ok' : ' bad') : ' ans';
+      return `<button class="cell${cls}${i === s.cur ? ' cur' : ''}" data-i="${i}">${i + 1}</button>`;
+    }).join('');
+  }
+  function renderResults() {
+    const s = state.sess; const qs = s.ids.map(id => BYID[id]);
+    const score = qs.filter(q => s.ans[q.id] === q.answer).length, pct = Math.round(score * 100 / qs.length);
+    const by = {}; qs.forEach(q => { const t = by[q.topic] ||= { n: 0, c: 0 }; t.n++; if (s.ans[q.id] === q.answer) t.c++; });
+    const weak = Object.entries(by).sort((a, b) => a[1].c / a[1].n - b[1].c / b[1].n);
+    const rows = weak.map(([t, v]) => `<tr><td>${esc(t)}</td><td class="n">${v.c}/${v.n}</td><td><div class="meter"><i style="width:${Math.round(v.c * 100 / v.n)}%"></i></div></td></tr>`).join('');
+    const wrong = qs.filter(q => s.ans[q.id] !== q.answer);
+    const items = wrong.map(q => `<div class="review-item"><div class="qmeta"><span class="chip">${q.id}</span><span class="chip">${esc(q.topic)}</span></div>
+      <p class="stem">${esc(q.q)}</p>${q.options.map((o, i) => `<div class="opt ${i === q.answer ? 'correct' : i === s.ans[q.id] ? 'wrong' : ''}" style="margin-bottom:6px"><span class="k">${LETTERS[i]}</span><span>${esc(o)}</span></div>`).join('')}${fbHtml(q, s.ans[q.id])}</div>`).join('');
+    const log = state.log.slice(0, 8).map(l => `<tr><td>${l.t}</td><td>${esc(l.title)}</td><td class="n">${l.score}/${l.n}</td><td class="n">${l.min} 分钟</td></tr>`).join('');
+    $('#sessGrid').innerHTML = '';
+    $('#sessCard').innerHTML = `<div class="big">${score} / ${qs.length}（${pct}%）</div>
+      <p>用时 ${Math.round(s.usedSec / 60)} 分钟。${pct >= 85 ? '状态很好，保持！' : pct >= 70 ? '基本稳了，把下面的错题和薄弱主题再过一遍。' : '先别急着再考：按下面的薄弱主题回看讲义，然后做「错题本复习」。'} 本次答错/未答的 ${wrong.length} 题已自动加入错题本。</p>
+      <h3>分主题（从弱到强）</h3><table style="width:100%;border-collapse:collapse;font-size:14px">${rows}</table>
+      <h3>最近模考记录</h3><table style="width:100%;border-collapse:collapse;font-size:14px">${log}</table>
+      <h3>错题回看（${wrong.length}）</h3>${items || '<p>全部正确 🎉</p>'}`;
   }
 
   function render() {
     document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.r === state.round));
     state.pos[listKey()] = cur; save();
+    $('#reviewBtn').textContent = `🔁 错题本复习（${notebook().length} 道未掌握）`;
     renderStats(); renderQuestion(); renderGrid(); renderSummary();
   }
 
@@ -280,11 +444,7 @@ header.top h1{font-size:18px;margin:0}
       else if (done && i === picked) cls += ' wrong';
       return `<button class="${cls}" data-i="${i}" ${done ? 'disabled' : ''}><span class="k">${LETTERS[i]}</span><span>${esc(o)}</span></button>`;
     }).join('');
-    let fb = '';
-    if (done) {
-      const ok = picked === q.answer;
-      fb = `<div class="fb ${ok ? 'ok' : 'bad'}"><div class="v">${ok ? `✓ 回答正确 —— 你选择了 ${LETTERS[picked]}` : `✗ 回答错误 —— 你选择了 ${LETTERS[picked]}，正确答案是 ${LETTERS[q.answer]}`}</div><div class="ex">${esc(q.explanation)}</div></div>`;
-    }
+    const fb = done ? fbHtml(q, picked) : '';
     box.innerHTML = `
       <div class="qmeta"><span class="chip">第 ${cur + 1} / ${list.length} 题</span><span class="chip">${q.id}</span><span class="chip">${esc(q.topic)}</span></div>
       <p class="stem">${esc(q.q)}</p>
