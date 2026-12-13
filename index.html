@@ -172,6 +172,8 @@ header.top h1{font-size:18px;margin:0}
       BANK = await decrypt(pass);
       BANK.rounds.forEach(r => r.questions.forEach(q => { BYID[q.id] = q; q.round = r.round; }));
       if ($('#remember').checked) localStorage.setItem(LS.key, pass);
+      if (document.activeElement) document.activeElement.blur();
+      $('#keyIn').value = '';
       $('#lock').classList.add('hidden'); $('#app').classList.remove('hidden');
       start();
     } catch (e) {
@@ -210,8 +212,8 @@ header.top h1{font-size:18px;margin:0}
     $('#tabs').innerHTML = tabs.map(([k, t]) => `<button class="tab" data-r="${k}">${t}</button>`).join('');
     $('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; state.round = b.dataset.r; save(); buildList(true); render(); });
     $('#filter').value = state.filter; $('#order').value = state.order;
-    $('#filter').addEventListener('change', e => { state.filter = e.target.value; save(); buildList(false); render(); });
-    $('#order').addEventListener('change', e => { state.order = e.target.value; if (state.order === 'shuf') state.seed = Date.now() % 100000; save(); buildList(false); render(); });
+    $('#filter').addEventListener('change', e => { state.filter = e.target.value; e.target.blur(); save(); buildList(false); render(); });
+    $('#order').addEventListener('change', e => { state.order = e.target.value; e.target.blur(); if (state.order === 'shuf') state.seed = Date.now() % 100000; save(); buildList(false); render(); });
     $('#redoBtn').addEventListener('click', () => {
       const wrong = scopeQuestions().filter(isWrong);
       if (!wrong.length) { alert('当前范围内没有答错的题。'); return; }
