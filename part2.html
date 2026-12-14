@@ -159,6 +159,7 @@ label.lf{display:block;margin:10px 0}
 label.lf>span:first-child{display:block;font-weight:700;margin-bottom:4px}
 input.lin,label.lf select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font-size:16px}
 label.lf select{width:auto}
+.box.rhyme .rl{font-size:17px;margin:3px 0;line-height:1.6}
 @media print{ nav.tabs,header.top,.banner,.noprint{display:none!important} body{background:#fff} .card{box-shadow:none;border:0;padding:0} }
 </style>
 </head>
@@ -479,6 +480,9 @@ label.lf select{width:auto}
   const L3 = id => C.lite.cards[id];
   const litePass = id => !!(st.lite3 && st.lite3[id] && st.lite3[id].pass);
   const LITE_ROLE = ['回答', '理由', '证据'];
+  // three-part rhyme: ① ② ③ line up with the three sentences
+  const rhymeHtml = q => { const parts = q.rhyme.split('；');
+    return `<div class="box rhyme">${parts.length === 3 ? `<div class="small muted" style="margin-bottom:4px">🎵 顺口溜：①②③ 对应 3 句话（回答 · 理由 · 证据）</div>` + parts.map((p, i) => `<div class="rl"><b>${'①②③'[i]}</b> ${esc(p)}</div>`).join('') : '🎵 ' + esc(q.rhyme)}</div>`; };
 
   function vLite() {
     const passed = MAIN.filter(q => litePass(q.id)).length, figs = MAIN.filter(q => diagDone(q.id)).length;
@@ -505,7 +509,7 @@ label.lf select{width:auto}
     return `<div class="card"><h2>🖼 1 · 先画图（考场上第一件事）</h2><ol class="steps">${q.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>${figBlock(q.id, q.fig)}</div>
     <div class="card lite-hero"><h2>✍️ 2 · 3 句话 <button class="btn small" data-act="liteSay">🔊 朗读 3 句</button></h2>
       ${c.s.map(([en, zh], i) => `<div class="sent"><span class="ltag own">${LITE_ROLE[i]}</span><div><div class="en">${esc(en)} ${sayBtn(en)}</div><div class="zh">${esc(zh)}</div></div></div>`).join('')}
-      <div class="box rhyme">🎵 ${esc(q.rhyme)}</div>
+      ${rhymeHtml(q)}
       <div class="row" style="margin-top:10px"><button class="btn primary" data-act="litePracGo" data-id="${q.id}">遮住答案，写一遍 →</button>${litePass(q.id) ? '<span class="chip ok">✓ 练习已过</span>' : ''}</div></div>`;
   }
   function qLitePrac(q, c) {
@@ -543,7 +547,7 @@ label.lf select{width:auto}
     const sents = q.sents.map(s => `<div class="sent"><span class="tag ${s.k}">${s.k}</span><div><div class="en">${markKeys(s.en)} ${sayBtn(s.en)}</div><div class="zh">${esc(s.zh)}</div></div></div>`).join('');
     const full = fullAnswer(q);
     return `<div class="card"><h2>1 · 先懂（白话）</h2>${q.plain.map(p => `<p style="margin:6px 0">${esc(p)}</p>`).join('')}</div>
-    <div class="card"><h2>2 · 记住这个画面 ${q.emoji}</h2><div class="box scene">${esc(q.scene)}</div><div class="box rhyme">🎵 ${esc(q.rhyme)}</div>
+    <div class="card"><h2>2 · 记住这个画面 ${q.emoji}</h2><div class="box scene">${esc(q.scene)}</div>${rhymeHtml(q)}
       <div class="small"><b>一句话英文：</b>${esc(q.short)} ${sayBtn(q.short)}</div></div>
     <div class="card"><h2>3 · 满分英文答案（${countWords(full)} 词） <button class="btn small" data-act="sayall">🔊 朗读全文</button></h2>
       <p class="small muted">黄色高亮 = 必须写出的关键词（填空会考）。灰色的开头 / 收尾是万能句，每题都能用。</p>
