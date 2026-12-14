@@ -291,7 +291,7 @@ details{margin:8px 0} summary{cursor:pointer;font-weight:600}
 
   // ---------- plan / clock ----------
   const PLAN = [
-    { a: 0, b: 10, v: 'basics', t: '① 先懂：故事 · 关键词 · 七个数字 · 三张母图 + 基础小测' },
+    { a: 0, b: 10, v: 'basics', t: '① 先懂：故事 · 关键词 · 七个数字 · 四张母图 + 基础小测' },
     { a: 10, b: 15, v: 'tpl', t: '② 答题模板：200 词怎么凑 + 默写万能开头' },
     { a: 15, b: 29, v: 'q', g: 1, t: '③ 第 1 组 Q1–Q3 · 主张（每题 ≈ 4.5 分钟）' },
     { a: 29, b: 43, v: 'q', g: 2, t: '③ 第 2 组 Q4–Q6 · 信任' },
@@ -568,7 +568,7 @@ details{margin:8px 0} summary{cursor:pointer;font-weight:600}
   function vMix() {
     const due = dueList();
     return `<div class="card"><h2>🔀 看题认站（17 题打乱）</h2><p class="small muted">考场上你只看到英文题目。这里给你英文原题，选出它对应的「一句话答案」。目标 ≥ 15 / 17。</p><div id="quizCard">${quizArea('match')}</div></div>
-    <div class="card"><h2>🔢 数字快问（14 题）</h2>${quizArea('nums')}</div>
+    <div class="card"><h2>🔢 数字快问（${C.numQuiz.length} 题）</h2>${quizArea('nums')}</div>
     <div class="card"><h2>⏰ 到期的间隔重默</h2>${due.length ? due.map(id => `<button class="btn" data-act="openq" data-id="${id}" data-s="recall">${id} ${Q[id].emoji} ${esc(Q[id].station)}</button>`).join(' ') : '<p class="muted">现在没有到期的题。第一次默写过关 15 分钟后，题目会出现在这里。</p>'}
       <h3>还没过默写的题</h3>${MAIN.filter(q => !passes(q.id).length).map(q => `<button class="btn small" data-act="openq" data-id="${q.id}" data-s="recall">${q.id}</button>`).join(' ') || '<p class="ok-t">17 题全部默写过关 ✓</p>'}</div>`;
   }
@@ -634,6 +634,7 @@ details{margin:8px 0} summary{cursor:pointer;font-weight:600}
       <div class="box plain"><b>万能开头：</b>${esc(C.open.en)}</div>
       <div class="grid2"><div><b>DARK 四格</b><div class="figwrap">${svg(B.masters[1].fig)}</div></div>
       <div><b>必背数字</b><table class="t cheat">${B.numbers.map(n => `<tr><td><b>${esc(n.n)}</b></td><td>${esc(n.zh)}</td></tr>`).join('')}</table></div></div>
+      <div><b>时间花在哪：45 ms 只是第 ① 步，2.79 s / 0.96 s 是 ① + ② 全程</b><div class="figwrap">${svg(B.masters[3].fig)}</div></div>
       <h3>17 题：认题词 → 一句话答案 → 口诀</h3><table class="t cheat"><tr><th></th><th>站 / 认题词</th><th>一句话答案 · 口诀</th></tr>${rows}</table>
       <h3>万能句</h3><ul>${C.template.universal.map(u => `<li>${esc(u.en)}</li>`).join('')}</ul>
       <h3>考场 6 步</h3><ol>${C.template.examTips.map(t => `<li>${esc(t)}</li>`).join('')}</ol></div>`;
