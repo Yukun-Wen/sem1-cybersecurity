@@ -141,6 +141,7 @@ details{margin:8px 0} summary{cursor:pointer;font-weight:600}
 .dg .r-key{fill:var(--d-key);stroke:var(--d-key-s);stroke-width:1.8}
 .dg .r-bar{fill:var(--d-bar)} .dg .r-bar2{fill:var(--accent)} .dg .r-pill{fill:var(--card)}
 .dg .tw{fill:var(--accent-ink)} .dg .tb{font-weight:700}
+.dg .r-tag{fill:var(--accent);stroke:var(--card);stroke-width:2.5} .dg .r-tagon{fill:var(--bad);stroke:var(--card);stroke-width:2.5}
 .dg .t-r{fill:var(--bad);font-weight:700} .dg .t-s{fill:var(--muted);font-size:12px} .dg .t-b{font-weight:700} .dg .t-g2{fill:var(--ok)}
 .dg .l-bd{stroke:var(--bad);stroke-width:2.5;stroke-dasharray:8 6} .dg .l-ax{stroke:var(--muted);stroke-width:1.5}
 .dg .ln{stroke:var(--ink);stroke-width:1.8} .dg .ln-r{stroke:var(--bad);stroke-width:2}
@@ -160,6 +161,7 @@ label.lf>span:first-child{display:block;font-weight:700;margin-bottom:4px}
 input.lin,label.lf select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font-size:16px}
 label.lf select{width:auto}
 .box.rhyme .rl{font-size:17px;margin:3px 0;line-height:1.6}
+.bighere{margin:0 0 10px} .bighere>summary{cursor:pointer;padding:8px 10px;border:1px dashed var(--line);border-radius:8px;background:var(--chip);line-height:1.5}
 @media print{ nav.tabs,header.top,.banner,.noprint{display:none!important} body{background:#fff} .card{box-shadow:none;border:0;padding:0} }
 </style>
 </head>
@@ -343,7 +345,7 @@ label.lf select{width:auto}
     const tcls = k => k ? 't-' + k : '';
     for (const e of spec.els) {
       if (e.b) {
-        const [x, y, w, h] = e.b, k = e.k || 'plain', fs = e.fs || 14, tc = k === 'dark' ? 'tw' : '';
+        const [x, y, w, h] = e.b, k = e.k || 'plain', fs = e.fs || 14, tc = k === 'dark' || k === 'tag' || k === 'tagon' ? 'tw' : '';
         p.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" class="r-${k}"/>`);
         if (e.title && e.lines) { p.push(T(x + 12, y + 22, e.title, tc + ' tb', 'start', fs)); e.lines.forEach((l, i) => p.push(T(x + 12, y + 44 + i * 19, l, tc, 'start', fs - 1))); }
         else if (e.title) { p.push(T(x + w / 2, y + 22, e.title, tc + ' tb', 'middle', fs + 3)); if (e.t) { const n = e.t.split('\n').length; p.push(T(x + w / 2, y + 22 + (h - 22) / 2 - (n - 1) * 0.625 * fs + fs * 0.35, e.t, tc, 'middle', fs)); } }
@@ -400,6 +402,7 @@ label.lf select{width:auto}
     <div class="card lite-hero"><h2>⚡ 时间不够？走「🧩 省力版」</h2>
       <p style="margin:0 0 8px">每题只记 <b>一张图 + 3 句话</b>：第 1 句回答，第 2 句理由，第 3 句证据。都是简单句，数字只用你背过的。</p>
       <button class="btn primary" data-act="go" data-v="lite">去省力版</button> <span class="small muted">练习通过 ${MAIN.filter(q => litePass(q.id)).length} / 17</span></div>
+    ${bigCard(false)}
     <div class="card"><h2>👉 下一步</h2><p style="margin:0 0 8px">${esc(ns.t)}</p>
       ${ns.id ? `<button class="btn primary" data-act="openq" data-id="${ns.id}" data-s="${ns.sub}">开始</button>` : `<button class="btn primary" data-act="go" data-v="${ns.go}">开始</button>`}</div>
     <div class="card"><h2>📌 这页怎么用（先花 2 分钟读完）</h2>
@@ -428,6 +431,7 @@ label.lf select{width:auto}
     return `
     <div class="card"><h2>📖 先听懂：这个项目在干什么（3 分钟）</h2>${B.story.map(s => `<p>${esc(s)}</p>`).join('')}
       <div class="box plain"><b>一句话（英文，每题都能当开头）</b> ${sayBtn(C.open.en)}<br>${esc(C.open.en)}<br><span class="muted small">${esc(C.open.zh)}</span></div></div>
+    ${bigCard(false)}
     <div class="card"><h2>🔢 七个数字（其实是 12 个，串成一个故事）</h2>
       <div class="box scene">${esc(B.numberStory)}</div>
       <table class="t"><tr><th>数字</th><th>意思</th><th>英文怎么写</th></tr>${B.numbers.map(n => `<tr><td><b>${esc(n.n)}</b></td><td>${esc(n.zh)}</td><td class="small">${esc(n.en)}</td></tr>`).join('')}</table></div>
@@ -441,6 +445,24 @@ label.lf select{width:auto}
     return `<div class="row noprint"><button class="btn small" data-act="hidefig" data-f="${key}">${hid ? '👀 显示图，对照检查' : '🙈 盖住图，在纸上重画'}</button></div>` +
       (hid ? `<div class="figcover">图已盖住 —— 拿出纸，凭记忆把它画出来（方框 + 箭头 + 英文标签），画完再点「显示图」对照。</div>` : `<div class="figwrap">${svg(fig)}</div>`);
   }
+
+  // ----- summary picture: one picture for the whole project, with a tag per question -----
+  const isTag = e => e.b && e.k === 'tag' && /^Q\d/.test(e.t || '');
+  const bigFor = id => ({ ...C.basics.big.fig, els: C.basics.big.fig.els.map(e => isTag(e) && e.t.split(' ').includes(id) ? { ...e, k: 'tagon' } : e) });
+  const bigWhere = id => (C.basics.big.map.find(r => r[0] === id) || [])[2];
+  const BIG_ROWS = ['上排', '中排', '下排', '最底'];
+  function bigInner(open) {
+    const B = C.basics.big, parts = B.rhyme.split('，');
+    const rows = B.map.map(([id, topic, where]) => `<tr><td style="white-space:nowrap"><button class="btn small" data-act="openq" data-id="${id}">${id}</button></td><td>${esc(topic)}</td><td class="small">${esc(where)}</td></tr>`).join('');
+    return `<p class="small muted" style="margin:0 0 8px">图上每个<b>蓝色小标签</b>写着「这一块能答哪几题」。考试时：认出题号 → 想起它在大图的哪一块 → 画那一题自己的图（就是这块的放大版）+ 写 3 句话。</p>
+      <div class="box rhyme"><div class="small muted" style="margin-bottom:4px">🎵 从上往下 4 排</div>${parts.map((p, i) => `<div class="rl"><b>${BIG_ROWS[i] || ''}</b> ${esc(p)}</div>`).join('')}</div>
+      ${figBlock('BIG', B.fig)}
+      <ol class="steps">${B.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+      <details ${open ? 'open' : ''}><summary><b>被问到哪题 → 指大图的哪一块</b>（17 行，点题号去那题）</summary><table class="t">${rows}</table></details>`;
+  }
+  const bigCard = open => `<div class="card"><h2>${esc(C.basics.big.name)}</h2>${bigInner(open)}</div>`;
+  // inside a question page: where this question sits, with its tag shown in red
+  const bigHere = id => bigWhere(id) ? `<details class="bighere"><summary>🗺 <b>在总图里：</b>${esc(bigWhere(id))}（点开看总图，这题的标签是红色）</summary><div class="figwrap">${svg(bigFor(id))}</div></details>` : '';
 
   // ----- template -----
   function vTpl() {
@@ -499,6 +521,7 @@ label.lf select{width:auto}
         <li><b>考场：</b>先画图 → 在图下面写 3 句话。时间够就在最前面加上万能开头（「② 模板」里那句 33 词的），字数就够了。</li>
       </ol>
       <div class="row"><span class="chip">练习通过 ${passed} / 17</span><span class="chip">图自检 ${figs} / 17</span><span class="sp"></span><button class="btn small primary" data-act="liteRand">🎲 随机抽一题练</button></div></div>
+    <details class="card"><summary><b style="font-size:17px">${esc(C.basics.big.name)}</b> <span class="small muted">（点开：17 题都在这一张图上）</span></summary>${bigInner(false)}</details>
     <div class="card"><h2>🗂 17 题 · 3 句话总表</h2><p class="small muted">「学」= 看这题的图和 3 句话；「练」= 遮住答案自己写，系统逐句检查。</p>
       <table class="t">${rows}</table></div>`;
   }
@@ -506,7 +529,7 @@ label.lf select{width:auto}
     const c = L3(q.id);
     if (!c) return `<div class="card"><p>这道是选学题，没有省力版。</p></div>`;
     if (ui.litePrac === q.id) return qLitePrac(q, c);
-    return `<div class="card"><h2>🖼 1 · 先画图（考场上第一件事）</h2><ol class="steps">${q.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>${figBlock(q.id, q.fig)}</div>
+    return `<div class="card"><h2>🖼 1 · 先画图（考场上第一件事）</h2>${bigHere(q.id)}<ol class="steps">${q.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>${figBlock(q.id, q.fig)}</div>
     <div class="card lite-hero"><h2>✍️ 2 · 3 句话 <button class="btn small" data-act="liteSay">🔊 朗读 3 句</button></h2>
       ${c.s.map(([en, zh], i) => `<div class="sent"><span class="ltag own">${LITE_ROLE[i]}</span><div><div class="en">${esc(en)} ${sayBtn(en)}</div><div class="zh">${esc(zh)}</div></div></div>`).join('')}
       ${rhymeHtml(q)}
@@ -548,7 +571,7 @@ label.lf select{width:auto}
     const full = fullAnswer(q);
     return `<div class="card"><h2>1 · 先懂（白话）</h2>${q.plain.map(p => `<p style="margin:6px 0">${esc(p)}</p>`).join('')}</div>
     <div class="card"><h2>2 · 记住这个画面 ${q.emoji}</h2><div class="box scene">${esc(q.scene)}</div>${rhymeHtml(q)}
-      <div class="small"><b>一句话英文：</b>${esc(q.short)} ${sayBtn(q.short)}</div></div>
+      <div class="small"><b>一句话英文：</b>${esc(q.short)} ${sayBtn(q.short)}</div>${bigHere(q.id)}</div>
     <div class="card"><h2>3 · 满分英文答案（${countWords(full)} 词） <button class="btn small" data-act="sayall">🔊 朗读全文</button></h2>
       <p class="small muted">黄色高亮 = 必须写出的关键词（填空会考）。灰色的开头 / 收尾是万能句，每题都能用。</p>
       <div class="sent dim"><span class="tag 开">开</span><div><div class="en">${esc(C.open.en)}</div><div class="zh">${esc(C.open.zh)}</div></div></div>
@@ -708,6 +731,8 @@ label.lf select{width:auto}
     const rows = MAIN.map(q => `<tr><td><b>${q.id}</b><br>${q.emoji}</td><td>${esc(q.station)}<br><span class="muted">${esc(q.trigger.replace(/^看到\s*/, '').split('→')[0])}</span></td><td>${esc(q.short)}<br><span class="muted">${esc(q.rhyme)}</span></td></tr>`).join('');
     return `<div class="card"><div class="row noprint"><h2 style="margin:0">📋 考前速查卡</h2><span class="sp"></span><button class="btn small" data-act="print">打印 / 存 PDF</button></div>
       <div class="box plain"><b>万能开头：</b>${esc(C.open.en)}</div>
+      <div><b>${esc(C.basics.big.name)}</b>（${esc(C.basics.big.rhyme)}）<div class="figwrap">${svg(C.basics.big.fig)}</div>
+        <table class="t cheat">${C.basics.big.map.map(([id, topic, where]) => `<tr><td><b>${id}</b></td><td>${esc(topic)}</td><td>${esc(where)}</td></tr>`).join('')}</table></div>
       <div class="grid2"><div><b>DARK 四格</b><div class="figwrap">${svg(B.masters[1].fig)}</div></div>
       <div><b>必背数字</b><table class="t cheat">${B.numbers.map(n => `<tr><td><b>${esc(n.n)}</b></td><td>${esc(n.zh)}</td></tr>`).join('')}</table></div></div>
       <div><b>时间花在哪：45 ms 只是第 ① 步，2.79 s / 0.96 s 是 ① + ② 全程</b><div class="figwrap">${svg(B.masters[3].fig)}</div></div>
