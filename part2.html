@@ -202,7 +202,7 @@ label.lf select{width:auto}
   const ui = { sub: null, hideFig: {}, cloze: null, recHint: false, recResult: null, quiz: null, zhHidden: false, say: [] };
 
   // ---------- state ----------
-  function blank() { return { start: null, view: 'home', cur: 'Q1', sub: {}, seen: {}, diag: {}, cloze: {}, rec: {}, best: {}, mockPass: {}, mocks: [], draft: {}, mock: null, lite: {}, liteDraft: {}, liteTpl: false }; }
+  function blank() { return { start: null, view: 'home', cur: 'Q1', sub: {}, seen: {}, diag: {}, cloze: {}, rec: {}, best: {}, mockPass: {}, mocks: [], draft: {}, mock: null, lite3: {}, lite3Draft: {} }; }
   function load() { try { return Object.assign(blank(), JSON.parse(localStorage.getItem(LS.st) || '{}')); } catch { return blank(); } }
   let st = load();
   const save = () => localStorage.setItem(LS.st, JSON.stringify(st));
@@ -397,8 +397,8 @@ label.lf select{width:auto}
       const q = Q[id]; return `<button class="mcell${lvl(id) === 4 ? ' l4' : ''}${isDue(id) ? ' due' : ''}" data-act="openq" data-id="${id}"><b>${id}</b> ${q.emoji} <span class="small">${esc(q.station)}</span><br><span class="st">${starStr(id)}</span> ${diagDone(id) ? '🖼' : ''}</button>`; }).join('')}</div>`).join('');
     return `
     <div class="card lite-hero"><h2>⚡ 时间不够？走「🧩 省力版」</h2>
-      <p style="margin:0 0 8px">只写 <b>1 句自己的话</b>（≤ 15 词），其余全部套一个固定模板，每题只换 2 个关键词 + 2 个带数字的短句 + 一张图。模板背一次，17 题通用，每篇约 230 词。</p>
-      <button class="btn primary" data-act="go" data-v="lite">去省力版</button> <span class="small muted">卡片练习通过 ${MAIN.filter(q => litePass(q.id)).length} / 17</span></div>
+      <p style="margin:0 0 8px">每题只记 <b>一张图 + 3 句话</b>：第 1 句回答，第 2 句理由，第 3 句证据。都是简单句，数字只用你背过的。</p>
+      <button class="btn primary" data-act="go" data-v="lite">去省力版</button> <span class="small muted">练习通过 ${MAIN.filter(q => litePass(q.id)).length} / 17</span></div>
     <div class="card"><h2>👉 下一步</h2><p style="margin:0 0 8px">${esc(ns.t)}</p>
       ${ns.id ? `<button class="btn primary" data-act="openq" data-id="${ns.id}" data-s="${ns.sub}">开始</button>` : `<button class="btn primary" data-act="go" data-v="${ns.go}">开始</button>`}</div>
     <div class="card"><h2>📌 这页怎么用（先花 2 分钟读完）</h2>
@@ -465,87 +465,59 @@ label.lf select{width:auto}
     { zh: '发给大模型之前', en: 'before the log is sent to an LLM', re: 'before|llm' },
   ];
 
-  // ----- low-effort mode (same fill and slot grading as build.mjs) -----
-  const liteSent = (t, ver) => (ver === 'b' && t.b) || t.a;
-  const liteVal = (k, q, c) => k === 'n' ? q.id.replace(/^\D+/, '') : k === 'lim' ? C.lite.limits[c.lim].en : (c[k] || '');
-  const liteText = (q, c, ver) => C.lite.tpl.map(t => liteSent(t, ver).replace(/\{(\w+)\}/g, (_, k) => liteVal(k, q, c))).join(' ');
-  const liteHtml = (q, c, ver) => C.lite.tpl.map(t => `<span class="${t.k === 'fix' ? 'lfix' : t.k === 'own' ? 'lown' : ''}">${esc(liteSent(t, ver)).replace(/\{(\w+)\}/g, (_, k) => k === 'n' ? esc(liteVal(k, q, c)) : `<mark>${esc(liteVal(k, q, c))}</mark>`)}</span>`).join(' ');
-  const SLOT_ZH = { one: '你的一句话', k1: 'K1 关键词', k2: 'K2 关键词', n1: 'N1 带数字的短句', n2: 'N2 带数字的短句', fig: '图里画了什么', lim: '限 L1 / L2 / L3', n: '题号' };
-  const LTAG = { own: ['own', '自己'], fix: ['', '固定'], slot: ['slot', '填空'] };
-  function liteTplHtml(ver) {
-    return C.lite.tpl.map(t => { const s = liteSent(t, ver), [cls, lab] = LTAG[t.k];
-      return `<div class="sent${t.k === 'fix' ? ' lfix' : ''}"><span class="ltag ${cls}">${lab}</span><div><div class="en">${esc(s).replace(/\{(\w+)\}/g, (_, k) => `<span class="slotchip">${SLOT_ZH[k]}</span>`)} ${t.k === 'fix' ? sayBtn(s) : ''}</div><div class="zh">${esc(t.zh)}</div></div></div>`; }).join('');
-  }
+  // ----- low-effort mode: figure + 3 sentences (same sentence grading as build.mjs) -----
   const STOP = new Set('the a an and or of to in on for with from by is are was were be it its this that than then as at so not no but only also about into like each every one two our we my his her their has have had can cannot will would should may'.split(' '));
   const ctoks = s => normText(s).split(/[^a-z0-9.'-]+/).map(t => t.replace(/[^a-z0-9]/g, '')).filter(t => t.length >= 3 && !STOP.has(t) && !/^\d/.test(t));
   const cnums = s => normText(s).replace(/\bf1\b/g, ' ').match(/\d+(?:\.\d+)?/g) || [];
   const tokMatch = (a, b) => a === b || (a.length >= 5 && b.length >= 5 && (a.slice(0, 5) === b.slice(0, 5) || lev(a, b) <= 1));
-  function slotOk(input, ref, share) {
+  function sentOk(input, ref) {
     if (!input || !input.trim()) return false;
     const rn = [...new Set(cnums(ref))], inN = new Set(cnums(input).map(Number)), nHit = rn.filter(n => inN.has(Number(n))).length;
     const rw = [...new Set(ctoks(ref))], iw = ctoks(input), wHit = rw.filter(w => iw.some(x => tokMatch(w, x))).length;
-    return (rn.length ? nHit >= Math.ceil(rn.length / 2) : true) && (rw.length ? wHit / rw.length >= share : true);
+    return (rn.length ? nHit >= Math.ceil(rn.length / 2) : true) && (rw.length ? wHit / rw.length >= 0.4 : true);
   }
-  const LITE_SLOTS = [['one', '你的一句话（≤ 15 词，直接回答题目）', 0.4], ['k1', 'K1 关键词', 0.4], ['k2', 'K2 关键词', 0.4], ['n1', 'N1 带数字的短句', 0.4], ['n2', 'N2 带数字的短句', 0.4], ['fig', '图里画了什么（一句话）', 0.3]];
-  function liteGrade(c, d) { const m = {}; LITE_SLOTS.forEach(([k, , sh]) => m[k] = slotOk(d[k] || '', c[k], sh)); return { m, ok: m.one && m.fig && ['k1', 'k2', 'n1', 'n2'].filter(k => m[k]).length >= 3 }; }
-  const litePass = id => !!(st.lite && st.lite[id] && st.lite[id].pass);
+  const L3 = id => C.lite.cards[id];
+  const litePass = id => !!(st.lite3 && st.lite3[id] && st.lite3[id].pass);
+  const LITE_ROLE = ['回答', '理由', '证据'];
 
   function vLite() {
-    const L = C.lite, ver = ui.liteVer || 'a';
     const passed = MAIN.filter(q => litePass(q.id)).length, figs = MAIN.filter(q => diagDone(q.id)).length;
-    const rows = MAIN.map(q => { const c = L.cards[q.id];
+    const rows = MAIN.map(q => { const c = L3(q.id);
       return `<tr><td><b>${q.id}</b> ${q.emoji}<br><span class="small muted">${esc(q.station)}</span>${litePass(q.id) ? '<br><span class="chip ok">✓</span>' : ''}</td>
-        <td><b>${esc(c.one)}</b> ${sayBtn(c.one)}<div class="small" style="margin-top:4px">K1 <mark>${esc(c.k1)}</mark> · K2 <mark>${esc(c.k2)}</mark><br>N1 <mark>${esc(c.n1)}</mark><br>N2 <mark>${esc(c.n2)}</mark><br>图：${esc(c.fig)} · 限 <b>${c.lim}</b></div><div class="small muted">${esc(c.zh)}</div></td>
+        <td>${c.s.map(([en, zh], i) => `<div style="margin-bottom:6px"><b>${i + 1}.</b> ${esc(en)}<div class="small muted">${esc(zh)}</div></div>`).join('')}</td>
         <td class="noprint" style="white-space:nowrap"><button class="btn small" data-act="liteLearn" data-id="${q.id}">学</button> <button class="btn small primary" data-act="litePracGo" data-id="${q.id}">练</button></td></tr>`; }).join('');
     return `
-    <div class="card lite-hero"><h2>⚡ 省力版：只写 1 句话，其余套模板</h2>
+    <div class="card lite-hero"><h2>⚡ 省力版：每题 = 一张图 + 3 句话</h2>
       <ol>
-        <li><b>模板只背一次（约 10 分钟）。</b>下面灰色「固定」句每题都一样；黄色「填空」只换关键词和数字。拼出来每篇约 230 词。</li>
-        <li><b>记 3 个「限」</b>（L1 数据太干净 / L2 靠检测器 / L3 话题题），每题挑一个，卡片上写了挑哪个。</li>
-        <li><b>每题只记 4 样：</b>① 图 ② 你的一句话（≤ 15 词） ③ K1 K2 两个关键词 ④ N1 N2 两个带数字的短句。约 4 分钟一题：画图 → 读卡片 → 点「练」遮住卡片填一遍。</li>
-        <li><b>考场：</b>先画图 → 写你的一句话 → 照模板往下写，遇到空就填卡片内容。<b>同一张卷子的第二道题用 B 版说法</b>，看起来不重复。</li>
+        <li><b>每题只记两样：</b>一张图 + 3 句话。第 1 句直接<b>回答</b>，第 2 句说<b>理由</b>，第 3 句给<b>证据</b>（数字或局限）。都是简单句，数字只用你背过的那些。</li>
+        <li><b>每题约 3 分钟：</b>点「学」→ 照着画图，再盖住重画 → 读 3 句话（可以点 🔊 听）→ 点「练」，不看答案写出 3 句。</li>
+        <li><b>怎么算过：</b>不看答案，3 句每句的意思和数字都对上。不要求一字不差，拼错几个字母也算对。</li>
+        <li><b>考场：</b>先画图 → 在图下面写 3 句话。时间够就在最前面加上万能开头（「② 模板」里那句 33 词的），字数就够了。</li>
       </ol>
-      <div class="row"><span class="chip ${st.liteTpl ? 'ok' : ''}">模板默写 ${st.liteTpl ? '✓' : '未过'}</span><span class="chip">卡片练习通过 ${passed} / 17</span><span class="chip">图自检 ${figs} / 17</span><span class="sp"></span><button class="btn small primary" data-act="liteRand">🎲 随机抽一题练</button></div>
-      <p class="small muted">省力路线（约 90 分钟）：0–10 分 背模板并默写 → 10–15 分 记三个限 → 15–85 分 每题 4 分钟（画图 → 看卡 → 练）→ 85–90 分 随机抽题 + 速查卡。</p></div>
-    <div class="card"><h2>🧩 万能模板 <span class="small muted">${ver === 'a' ? 'A 版：第一道题用' : 'B 版：第二道题用（换了说法，内容一样）'}</span></h2>
-      <div class="row"><button class="btn small ${ver === 'a' ? 'primary' : ''}" data-act="liteVer" data-v="a">A 版</button><button class="btn small ${ver === 'b' ? 'primary' : ''}" data-act="liteVer" data-v="b">B 版</button><span class="small muted">灰色 = 固定句（背一次）；黄色块 = 每题换的空。</span></div>
-      ${liteTplHtml(ver)}
-      <h3>✍️ 默写模板（不看上面）</h3>
-      <p class="small muted">从头写一遍，空的地方写 K1、N1 这样的占位就行，A 版 B 版都算。12 个检查点对 10 个算过。</p>
-      <textarea class="ans" id="liteTplText" style="min-height:150px" placeholder="(my sentence) My project is PrivTrim-IoT. ...">${esc(st.draft.__lite || '')}</textarea>
-      <div class="row" style="margin-top:8px"><button class="btn primary" data-act="liteTplCheck">检查</button><span class="wc" id="liteTplWc">${countWords(st.draft.__lite || '')} 词</span></div>
-      <div id="liteTplRes">${ui.liteTplRes || ''}</div></div>
-    <div class="card"><h2>🧷 三个「限」（每题挑一个）</h2>${Object.entries(L.limits).map(([k, l]) => `<div class="sent"><span class="ltag lim">${k}</span><div><div class="en">One limit is that ${esc(l.en)}. ${sayBtn('One limit is that ' + l.en + '.')}</div><div class="zh">${esc(l.zh)}</div></div></div>`).join('')}</div>
-    <div class="card"><h2>🗂 17 张填空卡</h2><p class="small muted">「学」= 看这题的图和拼好的整篇；「练」= 遮住卡片自己填，系统检查并拼成整篇。</p>
+      <div class="row"><span class="chip">练习通过 ${passed} / 17</span><span class="chip">图自检 ${figs} / 17</span><span class="sp"></span><button class="btn small primary" data-act="liteRand">🎲 随机抽一题练</button></div></div>
+    <div class="card"><h2>🗂 17 题 · 3 句话总表</h2><p class="small muted">「学」= 看这题的图和 3 句话；「练」= 遮住答案自己写，系统逐句检查。</p>
       <table class="t">${rows}</table></div>`;
   }
   function qLite(q) {
-    const c = C.lite.cards[q.id];
-    if (!c) return `<div class="card"><p>这道是选学题，没有省力卡。</p></div>`;
+    const c = L3(q.id);
+    if (!c) return `<div class="card"><p>这道是选学题，没有省力版。</p></div>`;
     if (ui.litePrac === q.id) return qLitePrac(q, c);
-    const ver = ui.liteVer || 'a', full = liteText(q, c, ver);
-    const card = [['你的一句话', c.one], ['K1', c.k1], ['K2', c.k2], ['N1', c.n1], ['N2', c.n2], ['图', c.fig], ['限', `${c.lim}：${C.lite.limits[c.lim].en}`]];
-    return `<div class="card lite-hero"><h2>🧩 这题只要记这些</h2>
-      <table class="t">${card.map(([k, v]) => `<tr><td style="white-space:nowrap"><b>${k}</b></td><td>${k === '你的一句话' ? '<b>' + esc(v) + '</b>' : esc(v)}</td></tr>`).join('')}</table>
-      <p class="small muted">${esc(c.zh)}</p>
-      <div class="row"><button class="btn primary" data-act="litePracGo" data-id="${q.id}">遮住卡片，练一遍 →</button>${litePass(q.id) ? '<span class="chip ok">✓ 练习已过</span>' : ''}</div></div>
-    <div class="card"><h2>🖼 这题的图（考场上先画它）</h2><ol class="steps">${q.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>${figBlock(q.id, q.fig)}</div>
-    <div class="card"><h2>📄 拼好的整篇（${countWords(full)} 词） <button class="btn small" data-act="liteSay">🔊 朗读</button></h2>
-      <div class="row"><button class="btn small ${ver === 'a' ? 'primary' : ''}" data-act="liteVer" data-v="a">A 版</button><button class="btn small ${ver === 'b' ? 'primary' : ''}" data-act="liteVer" data-v="b">B 版</button><span class="small muted">灰色 = 固定模板；黄色 = 这题卡片上的内容；粗体 = 你自己的一句话。</span></div>
-      <p class="lite-ans">${liteHtml(q, c, ver)}</p></div>`;
+    return `<div class="card"><h2>🖼 1 · 先画图（考场上第一件事）</h2><ol class="steps">${q.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>${figBlock(q.id, q.fig)}</div>
+    <div class="card lite-hero"><h2>✍️ 2 · 3 句话 <button class="btn small" data-act="liteSay">🔊 朗读 3 句</button></h2>
+      ${c.s.map(([en, zh], i) => `<div class="sent"><span class="ltag own">${LITE_ROLE[i]}</span><div><div class="en">${esc(en)} ${sayBtn(en)}</div><div class="zh">${esc(zh)}</div></div></div>`).join('')}
+      <div class="box rhyme">🎵 ${esc(q.rhyme)}</div>
+      <div class="row" style="margin-top:10px"><button class="btn primary" data-act="litePracGo" data-id="${q.id}">遮住答案，写一遍 →</button>${litePass(q.id) ? '<span class="chip ok">✓ 练习已过</span>' : ''}</div></div>`;
   }
   function qLitePrac(q, c) {
-    const d = st.liteDraft[q.id] || {}, r = ui.liteRes && ui.liteRes.id === q.id ? ui.liteRes : null, hint = ui.liteHint === q.id;
-    const field = ([k, label]) => { const ok = r ? r.m[k] : null;
-      const input = k === 'one' ? `<textarea class="ans" data-lite="${k}" data-qid="${q.id}" style="min-height:60px">${esc(d[k] || '')}</textarea>` : `<input class="lin" data-lite="${k}" data-qid="${q.id}" value="${esc(d[k] || '')}" autocomplete="off" spellcheck="false">`;
-      return `<label class="lf"><span>${label}${r ? (ok ? ' <span class="ok-t">✓</span>' : ' <span class="bad-t">✗</span>') : ''}</span>${input}${(r && !ok) || hint ? `<span class="small muted">卡片：${esc(c[k])}</span>` : ''}</label>`; };
-    const res = r ? `<div class="verdict ${r.ok && !r.hint ? 'ok-t' : 'bad-t'}">${r.ok ? (r.hint ? '内容对了，但这次看了卡片，不计入过关。点「清空重来」再填一次。' : '✓ 过关！这题的省力版你会了。') : '✗ 还差一点：一句话和「图」要对，K1 K2 N1 N2 里至少对 3 个。读一读红色 ✗ 下面的卡片内容，再来一次。'}</div>
-      <h3>你拼出来的整篇（${countWords(r.text)} 词）</h3><p class="lite-ans">${esc(r.text)}</p>` : '';
-    return `<div class="card"><h2>✍️ 练习：只看题，把卡片填出来 <span class="small muted">（意思对、数字对就算对，不用一字不差）</span></h2>
-      <p class="qen">${esc(q.q)}</p>
-      ${LITE_SLOTS.map(field).join('')}
-      <label class="lf"><span>限（挑一个）</span><select data-lite="lim" data-qid="${q.id}"><option value="">—</option>${Object.keys(C.lite.limits).map(k => `<option ${d.lim === k ? 'selected' : ''}>${k}</option>`).join('')}</select>${r ? ` <span class="small muted">卡片推荐 ${c.lim}（三个都能用）</span>` : ''}</label>
-      <div class="row" style="margin-top:10px"><button class="btn primary" data-act="liteCheck">检查并拼成整篇</button><button class="btn small" data-act="liteHint">💡 看卡片</button><button class="btn small" data-act="liteClear">清空重来</button><button class="btn small" data-act="litePracOff">返回看卡</button></div>
+    const d = st.lite3Draft[q.id] || [], r = ui.liteRes && ui.liteRes.id === q.id ? ui.liteRes : null, hint = ui.liteHint === q.id;
+    const box = i => `<label class="lf"><span>第 ${i + 1} 句 · ${LITE_ROLE[i]}${r ? (r.m[i] ? ' <span class="ok-t">✓</span>' : ' <span class="bad-t">✗</span>') : ''}</span>
+      <textarea class="ans" data-lite3="${i}" data-qid="${q.id}" style="min-height:64px">${esc(d[i] || '')}</textarea>${(r && !r.m[i]) || hint ? `<span class="small muted">答案：${esc(c.s[i][0])}</span>` : ''}</label>`;
+    const bad = r ? r.m.map((ok, i) => ok ? '' : `第 ${i + 1} 句`).filter(Boolean).join('、') : '';
+    const res = r ? `<div class="verdict ${r.ok && !r.hint ? 'ok-t' : 'bad-t'}">${r.ok ? (r.hint ? '内容对了，但这次看了答案，不计入过关。点「清空重来」再写一次。' : '✓ 过关！这题的 3 句话你会了。') : `✗ ${bad}还差一点：读两遍下面的答案，再清空重来。`}</div>` : '';
+    return `<div class="card"><h2>✍️ 练习：只看题，写出 3 句话 <span class="small muted">（意思对、数字对就算对，不用一字不差）</span></h2>
+      <p class="qen">${esc(q.q)}</p><p class="small muted">先在纸上把图画出来，再写下面 3 句。</p>
+      ${[0, 1, 2].map(box).join('')}
+      <div class="row" style="margin-top:10px"><button class="btn primary" data-act="liteCheck">检查</button><button class="btn small" data-act="liteHint">💡 看答案</button><button class="btn small" data-act="liteClear">清空重来</button><button class="btn small" data-act="litePracOff">返回</button></div>
       ${res}</div>`;
   }
 
@@ -735,11 +707,8 @@ label.lf select{width:auto}
       <div class="grid2"><div><b>DARK 四格</b><div class="figwrap">${svg(B.masters[1].fig)}</div></div>
       <div><b>必背数字</b><table class="t cheat">${B.numbers.map(n => `<tr><td><b>${esc(n.n)}</b></td><td>${esc(n.zh)}</td></tr>`).join('')}</table></div></div>
       <div><b>时间花在哪：45 ms 只是第 ① 步，2.79 s / 0.96 s 是 ① + ② 全程</b><div class="figwrap">${svg(B.masters[3].fig)}</div></div>
-      <h3>🧩 省力版模板（A 版；第二道题换 B 版说法）</h3>
-      <p>${C.lite.tpl.map(t => esc(liteSent(t, 'a')).replace(/\{(\w+)\}/g, (_, k) => `<b>[${k === 'one' ? 'your sentence' : k === 'n' ? 'n' : k.toUpperCase()}]</b>`)).join(' ')}</p>
-      <p class="small">${Object.entries(C.lite.limits).map(([k, l]) => `<b>${k}</b> ${esc(l.en)}`).join('<br>')}</p>
-      <table class="t cheat"><tr><th></th><th>你的一句话 · K1 · K2</th><th>N1 · N2 · 限</th></tr>${MAIN.map(q => { const c = C.lite.cards[q.id];
-        return `<tr><td><b>${q.id}</b></td><td>${esc(c.one)}<br><span class="muted">${esc(c.k1)} · ${esc(c.k2)}</span></td><td class="small">${esc(c.n1)}<br>${esc(c.n2)} · <b>${c.lim}</b></td></tr>`; }).join('')}</table>
+      <h3>🧩 省力版：每题画图 + 3 句话（回答 · 理由 · 证据）</h3>
+      <table class="t cheat">${MAIN.map(q => `<tr><td><b>${q.id}</b><br>${q.emoji}</td><td>${L3(q.id).s.map(([en], i) => `<b>${i + 1}.</b> ${esc(en)}`).join('<br>')}</td></tr>`).join('')}</table>
       <h3>17 题：认题词 → 一句话答案 → 口诀</h3><table class="t cheat"><tr><th></th><th>站 / 认题词</th><th>一句话答案 · 口诀</th></tr>${rows}</table>
       <h3>万能句</h3><ul>${C.template.universal.map(u => `<li>${esc(u.en)}</li>`).join('')}</ul>
       <h3>考场 6 步</h3><ol>${C.template.examTips.map(t => `<li>${esc(t)}</li>`).join('')}</ol></div>`;
@@ -789,23 +758,17 @@ label.lf select{width:auto}
     mockSubmit: () => { saveMockText(); submitMock(false); },
     mockQuit: () => { if (st.mock && !st.mock.done && !confirm('放弃这次模考？写的内容不会计分。')) return; st.mock = null; render(); },
     listToggle: () => {},
-    liteVer: b => { ui.liteVer = b.dataset.v; render(true); },
     liteLearn: b => { ui.litePrac = null; openQ(b.dataset.id, 'lite'); },
     litePracGo: b => { ui.litePrac = b.dataset.id; ui.liteRes = null; ui.liteHint = false; openQ(b.dataset.id, 'lite'); },
     litePracOff: () => { ui.litePrac = null; ui.liteRes = null; render(); },
     liteHint: () => { ui.liteHint = st.cur; render(true); },
-    liteClear: () => { st.liteDraft[st.cur] = {}; ui.liteRes = null; ui.liteHint = false; render(true); },
-    liteSay: () => { const q = Q[st.cur]; speak(liteText(q, C.lite.cards[q.id], ui.liteVer || 'a')); },
+    liteClear: () => { st.lite3Draft[st.cur] = []; ui.liteRes = null; ui.liteHint = false; render(true); },
+    liteSay: () => { const c = L3(st.cur); if (c) speak(c.s.map(x => x[0]).join(' ')); },
     liteRand: () => { const pool = MAIN.filter(q => !litePass(q.id)); const q = shuffle(pool.length ? pool : MAIN)[0]; ui.litePrac = q.id; ui.liteRes = null; ui.liteHint = false; openQ(q.id, 'lite'); },
-    liteCheck: () => { const q = Q[st.cur], c = C.lite.cards[q.id], d = st.liteDraft[q.id] || {}, hint = ui.liteHint === q.id, g = liteGrade(c, d);
-      const mine = { lim: d.lim || c.lim };
-      LITE_SLOTS.forEach(([k]) => { let v = (d[k] || '').trim(); if (k === 'one') { if (v && !/[.!?]$/.test(v)) v += '.'; v = v.charAt(0).toUpperCase() + v.slice(1); } else v = v.replace(/[.!?]+$/, ''); mine[k] = v || '…'; });
-      const s = (st.lite[q.id] ||= { tries: 0, pass: 0 }); s.tries++; if (g.ok && !hint && !s.pass) s.pass = Date.now();
-      ui.liteRes = { id: q.id, m: g.m, ok: g.ok, hint, text: liteText(q, mine, ui.liteVer || 'a') }; render(true); },
-    liteTplCheck: () => { const t = $('#liteTplText').value; st.draft.__lite = t; const P = C.lite.tplPoints, marks = grade(P, t), hit = marks.filter(Boolean).length;
-      if (hit >= 10) st.liteTpl = true;
-      ui.liteTplRes = `<div class="verdict ${hit >= 10 ? 'ok-t' : 'bad-t'}">${hit} / ${P.length}${hit >= 10 ? ' ✓ 模板记住了' : ' —— 看红色的几条，再读一遍上面的模板'}</div><ul class="pts">${P.map((p, i) => `<li class="${marks[i] ? 'y' : 'n'}"><span class="m">${marks[i] ? '✓' : '✗'}</span><div>${esc(p.zh)}</div></li>`).join('')}</ul>`;
-      render(true); },
+    liteCheck: () => { const q = Q[st.cur], c = L3(q.id), d = st.lite3Draft[q.id] || [], hint = ui.liteHint === q.id;
+      const m = c.s.map(([ref], i) => sentOk(d[i] || '', ref)), ok = m.every(Boolean);
+      const s = (st.lite3[q.id] ||= { tries: 0, pass: 0 }); s.tries++; if (ok && !hint && !s.pass) s.pass = Date.now();
+      ui.liteRes = { id: q.id, m, ok, hint }; render(true); },
   };
   function readBlanks() { document.querySelectorAll('input.blank').forEach(i => { if (!ui.cloze.show) ui.cloze.vals[i.dataset.blank] = i.value; }); }
   function saveMockText() { const t = $('#mockText'); if (t && st.mock) st.mock.ans[t.dataset.qid] = t.value; save(); }
@@ -820,8 +783,7 @@ label.lf select{width:auto}
     if (t.id === 'recText') { st.draft[t.dataset.qid] = t.value; $('#recWc').textContent = countWords(t.value) + ' 词'; save(); }
     else if (t.id === 'mockText') { st.mock.ans[t.dataset.qid] = t.value; $('#mockWc').textContent = `${countWords(t.value)} 词（目标 ≥ ${MOCK_WORDS}）`; save(); }
     else if (t.id === 'tplText') { st.draft.__tpl = t.value; $('#tplWc').textContent = countWords(t.value) + ' 词'; save(); }
-    else if (t.id === 'liteTplText') { st.draft.__lite = t.value; $('#liteTplWc').textContent = countWords(t.value) + ' 词'; save(); }
-    else if (t.dataset && t.dataset.lite) { (st.liteDraft[t.dataset.qid] ||= {})[t.dataset.lite] = t.value; save(); }
+    else if (t.dataset && t.dataset.lite3 !== undefined) { (st.lite3Draft[t.dataset.qid] ||= [])[+t.dataset.lite3] = t.value; save(); }
     else if (t.classList.contains('blank') && ui.cloze) { ui.cloze.vals[t.dataset.blank] = t.value; }
   });
   document.getElementById('app').addEventListener('change', e => {
